@@ -102,7 +102,7 @@ export const contentTypes: ContentType[] = [
     filters: [{ field: 'category', label: 'Flokkur' }, { field: 'in_stock', label: 'Framboð' }],
   },
   {
-    key: 'frettir', table: 'news', label: 'Fréttir og tilboð', singular: 'frétt', titleField: 'title', dateField: 'published_at',
+    key: 'frettir', table: 'news', label: 'Fréttir', singular: 'frétt', titleField: 'title', dateField: 'published_at',
     order: 'coalesce(published_at, created_at) DESC', slug: true, status: true, clubSubmit: true,
     publicUrl: (r) => `/frett/${r.slug}`,
     fields: [

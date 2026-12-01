@@ -576,7 +576,7 @@ app.get('/sidur', async (c) => {
             <button name="att" value="nidur" class="icon-btn" title="Færa niður" aria-label="Færa niður" disabled={i === arr.length - 1}><Icon name="chevronDown" /></button>
           </form>
           {!folded && <a class="btn small ghost" href={`/stjorn/sidur/nytt?foreldri=${p.id}`}>{FOLDED.includes(p.module) ? 'Bæta við kafla' : 'Bæta við undirsíðu'}</a>}
-          <a class="btn small ghost" href={'/' + p.path} target="_blank">Skoða</a>
+          <a class="btn small ghost" href={`/stjorn/sidur/${p.id}`}>Breyta</a>
         </td>
       </tr>,
       ...tree(p.id, depth + 1, folds),
@@ -1553,7 +1553,7 @@ app.get('/:type', async (c) => {
                 <button type="button" class="sort-btn" data-move="-1" aria-label={`Færa ${String(r[t.titleField] ?? '')} upp`}>↑</button>
                 <button type="button" class="sort-btn" data-move="1" aria-label={`Færa ${String(r[t.titleField] ?? '')} niður`}>↓</button></td>}
               {t.listColumns.map((col, i) => <td>{i === 0 ? <a href={`/stjorn/${t.key}/${r.id}`}><strong>{fmt(col, r)}</strong></a> : fmt(col, r)}</td>)}
-              <td class="row-actions">{t.publicUrl && (!t.status || r.status === 'published') && <a class="btn small ghost" href={t.publicUrl(r)} target="_blank">Skoða</a>}</td>
+              <td class="row-actions"><a class="btn small ghost" href={`/stjorn/${t.key}/${r.id}`}>Breyta</a></td>
             </tr>
           ))}
         </tbody>

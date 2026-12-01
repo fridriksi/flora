@@ -38,9 +38,9 @@ export const AdminLayout: FC<{ title: string; user: User | null; active?: string
                     <ul>
                       {link('/stjorn/plontur', 'Plöntuskrá', 'plontur')}
                     </ul>
-                    <h3 class="side-h">Fréttir og tilboð</h3>
+                    <h3 class="side-h">Fréttir</h3>
                     <ul>
-                      {link('/stjorn/frettir', 'Fréttir og tilboð', 'frettir')}
+                      {link('/stjorn/frettir', 'Fréttir', 'frettir')}
                       {link('/stjorn/myndasofn', 'Myndasöfn', 'myndasofn')}
                       {link('/stjorn/vidburdir', 'Viðburðir og námskeið', 'vidburdir')}
                       {features.samskipti && link('/stjorn/samskipti', 'Samskipti', 'samskipti')}
