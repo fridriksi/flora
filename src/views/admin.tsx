@@ -4,7 +4,7 @@ import type { User } from '../lib';
 import type { Field } from '../content-types';
 import { contentTypes } from '../content-types';
 
-const ROLE_LABEL: Record<string, string> = { admin: 'Stjórnandi', editor: 'Ritstjóri', club: 'Deildaraðgangur' };
+const ROLE_LABEL: Record<string, string> = { admin: 'Stjórnandi', editor: 'Ritstjóri', club: 'Takmarkaður aðgangur' };
 
 export const AdminLayout: FC<{ title: string; user: User | null; active?: string; flash?: string; error?: string; pending?: number; applications?: number; features?: Record<string, boolean>; master?: boolean; viewAs?: { current: string; label: string; clubs: { id: number; name: string }[] }; children?: Child }> = ({ title, user, active, flash, error, pending, applications, features = {}, master, viewAs, children }) => {
   const staff = user && (user.role === 'admin' || user.role === 'editor');
@@ -60,7 +60,7 @@ export const AdminLayout: FC<{ title: string; user: User | null; active?: string
                   <ul>
                     {link('/stjorn', 'Yfirlit', 'home')}
                     {contentTypes.filter((t) => t.clubSubmit || t.clubOwnRecord || t.clubManage).map((t) =>
-                      link(t.clubOwnRecord ? `/stjorn/${t.key}/${user.club_id ?? 0}` : `/stjorn/${t.key}`, t.clubOwnRecord ? 'Mín deild' : t.label, t.key))}
+                      link(t.clubOwnRecord ? `/stjorn/${t.key}/${user.club_id ?? 0}` : `/stjorn/${t.key}`, t.label, t.key))}
                     {features.samskipti && link('/stjorn/samskipti', 'Samskipti', 'samskipti')}
                     {link('/stjorn/skrar', 'Myndir og skjöl', 'skrar')}
                   </ul>
@@ -75,9 +75,6 @@ export const AdminLayout: FC<{ title: string; user: User | null; active?: string
                     <select id="syn" name="syn" data-autosubmit>
                       <option value="" selected={!viewAs.current}>Stjórnandi (eigin aðgangur)</option>
                       <option value="editor" selected={viewAs.current === 'editor'}>Ritstjóri</option>
-                      <optgroup label="Deildaraðgangur">
-                        {viewAs.clubs.map((cl) => <option value={`club:${cl.id}`} selected={viewAs.current === `club:${cl.id}`}>{cl.name}</option>)}
-                      </optgroup>
                     </select>
                     <noscript><button class="btn small ghost">Skipta</button></noscript>
                   </form>

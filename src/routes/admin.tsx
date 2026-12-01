@@ -24,7 +24,7 @@ const app = new Hono<AppEnv>();
 type Row = Record<string, unknown> & { id: number };
 
 const MESSAGES: Record<string, string> = {
-  vistad: 'Vistað.', birt: 'Birt á vefnum.', eytt: 'Eytt.', sent: 'Sent til samþykktar. Aðalstjórn fær tilkynningu.',
+  vistad: 'Vistað.', birt: 'Birt á vefnum.', eytt: 'Eytt.', sent: 'Sent til samþykktar. Stjórnendur fá tilkynningu.',
   samthykkt: 'Samþykkt og birt.', hafnad: 'Hafnað. Sendandi fær athugasemdina.', endurheimt: 'Eldri útgáfa endurheimt.',
   bodid: 'Boð sent.', myndir: 'Myndir uppfærðar.',
   'bodid-ekki': 'Notandinn var stofnaður en ekki tókst að senda boðspóst. Hann getur samt skráð sig inn á /stjorn með netfanginu sínu.',
@@ -47,14 +47,12 @@ async function page(c: Context<AppEnv>, title: string, active: string, body: Chi
   const realUser = c.get('realUser') ?? null;
   let viewAs: { current: string; label: string; clubs: { id: number; name: string }[] } | undefined;
   if (realUser || user?.role === 'admin') {
-    const clubs = await all<{ id: number; name: string }>(c.env.DB, 'SELECT id, name FROM clubs ORDER BY name');
-    const current = !realUser ? '' : user!.role === 'club' ? `club:${user!.club_id}` : 'editor';
-    const label = !realUser ? '' : user!.role === 'club' ? `deildaraðgangur – ${clubs.find((cl) => cl.id === user!.club_id)?.name ?? 'óþekkt félag'}` : 'ritstjóri';
-    viewAs = { current, label, clubs };
+    const current = !realUser ? '' : 'editor';
+    viewAs = { current, label: realUser ? 'ritstjóri' : '', clubs: [] };
   }
   const features = user ? await featureFlags(c.env.DB) : {};
   const master = isMaster(c.env, realUser ?? user);
-  const flash = c.req.query('m') === 'leikir' ? `Leikir sóttir. ${(c.req.query('n') ?? '').slice(0, 200)}` : MESSAGES[c.req.query('m') || ''];
+  const flash = MESSAGES[c.req.query('m') || ''];
   c.header('Cache-Control', 'no-store');
   return c.html('<!doctype html>' + (
     <AdminLayout title={title} user={user} active={active} flash={flash} error={opts.error} pending={pending} applications={applications} features={features} master={master} viewAs={viewAs}>{body}</AdminLayout>
@@ -221,7 +219,7 @@ app.get('/master', async (c) => {
       <form method="post" action="/stjorn/master" class="panel">
         <table class="tbl">
           <thead><tr><th>Virkt</th><th>Viðbót</th><th>Lýsing</th></tr></thead>
-          <tbody>{FEATURES.map((f) => (
+          <tbody>{FEATURES.filter((f) => !f.hidden).map((f) => (
             <tr>
               <td><input type="checkbox" id={'feat_' + f.key} name={'feat_' + f.key} value="1" checked={flags[f.key]} disabled={f.soon} aria-label={f.label} /></td>
               <td><label for={'feat_' + f.key}><strong>{f.label}</strong></label>{f.soon && <> <span class="pill">Væntanlegt</span></>}{!f.default && !f.soon && <> <span class="pill draft">Aukaverkefni</span></>}</td>
@@ -264,7 +262,6 @@ app.get('/', async (c) => {
   const user = c.get('user')!;
   const db = c.env.DB;
   if (!isStaff(user)) {
-    const club = await one<{ name: string }>(db, 'SELECT name FROM clubs WHERE id = ?', user.club_id ?? 0);
     const mine = await all<{ t: string; id: number; title: string; status: string; review_note: string; created_at: string }>(db,
       `SELECT 'frettir' AS t, id, title, status, review_note, created_at FROM news WHERE club_id = ?
        UNION ALL SELECT 'vidburdir', id, title, status, review_note, created_at FROM events WHERE club_id = ?
@@ -272,11 +269,10 @@ app.get('/', async (c) => {
     return page(c, 'Yfirlit', 'home', (
       <>
         <h1>Velkomin{user.name ? `, ${user.name}` : ''}</h1>
-        <p class="lead">Þú ert skráð/ur inn fyrir <strong>{club?.name ?? 'deild'}</strong>. Fréttir og viðburðir sem þú sendir inn birtast eftir að aðalstjórn hefur samþykkt þau.</p>
+        <p class="lead">Fréttir og viðburðir sem þú sendir inn birtast eftir að stjórnandi hefur samþykkt þau.</p>
         <div class="actions">
           <a class="btn" href="/stjorn/frettir/nytt">Senda inn frétt</a>
           <a class="btn" href="/stjorn/vidburdir/nytt">Senda inn viðburð</a>
-          <a class="btn ghost" href={`/stjorn/deildir/${user.club_id ?? 0}`}>Uppfæra upplýsingar um deildina</a>
         </div>
         <h2>Innsent efni</h2>
         {mine.length === 0 ? <p class="muted">Ekkert innsent efni enn.</p> : (
@@ -295,10 +291,11 @@ app.get('/', async (c) => {
      UNION ALL SELECT 'vidburdir', e.id, e.title, cl.name, e.created_at FROM events e LEFT JOIN clubs cl ON cl.id = e.club_id WHERE e.status = 'pending'
      ORDER BY created_at`);
   const counts = await one<Record<string, number>>(db, `SELECT
+    (SELECT count(*) FROM plants WHERE status = 'published') AS plants,
+    (SELECT count(*) FROM plants WHERE status = 'published' AND in_stock = 'til') AS instock,
     (SELECT count(*) FROM news WHERE status = 'published') AS news,
-    (SELECT count(*) FROM events WHERE status = 'published' AND starts_at >= date('now')) AS upcoming,
-    (SELECT count(*) FROM results) AS results, (SELECT count(*) FROM pages) AS pages,
-    (SELECT count(*) FROM clubs) AS clubs, (SELECT count(*) FROM photos) AS photos`);
+    (SELECT count(*) FROM ads WHERE active = 'birt' AND (active_to IS NULL OR active_to = '' OR active_to >= date('now'))) AS ads,
+    (SELECT count(*) FROM pages) AS pages, (SELECT count(*) FROM photos) AS photos`);
   const newApps = (await featureFlags(db)).umsoknir ? await all<{ id: number; title: string; created_at: string }>(db, "SELECT id, title, created_at FROM applications WHERE status = 'ny' ORDER BY created_at") : [];
   const recent = await all<{ entity: string; entity_id: number; action: string; created_at: string; who: string | null; data: string }>(db,
     'SELECT r.entity, r.entity_id, r.action, r.created_at, u.email AS who, r.data FROM revisions r LEFT JOIN users u ON u.id = r.user_id ORDER BY r.id DESC LIMIT 12');
@@ -306,19 +303,19 @@ app.get('/', async (c) => {
     <>
       <h1>Yfirlit</h1>
       <div class="actions">
+        <a class="btn" href="/stjorn/plontur/nytt">Ný planta</a>
         <a class="btn" href="/stjorn/frettir/nytt">Ný frétt</a>
-        <a class="btn" href="/stjorn/vidburdir/nytt">Nýr leikur eða viðburður</a>
-        <a class="btn ghost" href="/stjorn/urslit/nytt">Skrá úrslit</a>
+        <a class="btn ghost" href="/stjorn/auglysingar/nytt">Ný auglýsing</a>
         <a class="btn ghost" href="/stjorn/myndasofn/nytt">Nýtt myndaalbúm</a>
-        <a class="btn ghost" href="/stjorn/sidur/nytt">Ný síða</a>
+        <a class="btn ghost" href="/stjorn/stillingar">Opnunartími og forsíða</a>
       </div>
       {pending.length > 0 && (
         <section class="panel attention">
           <h2>Bíður samþykktar ({pending.length})</h2>
           <table class="tbl">
-            <thead><tr><th>Heiti</th><th>Tegund</th><th>Frá</th><th>Sent</th></tr></thead>
+            <thead><tr><th>Heiti</th><th>Tegund</th><th>Sent</th></tr></thead>
             <tbody>{pending.map((p) => (
-              <tr><td><a href={`/stjorn/${p.t}/${p.id}`}>{p.title}</a></td><td>{p.t === 'frettir' ? 'Frétt' : 'Leikur eða viðburður'}</td><td>{p.club ?? '—'}</td><td>{dateLong(p.created_at)}</td></tr>
+              <tr><td><a href={`/stjorn/${p.t}/${p.id}`}>{p.title}</a></td><td>{p.t === 'frettir' ? 'Frétt' : 'Viðburður'}</td><td>{dateLong(p.created_at)}</td></tr>
             ))}</tbody>
           </table>
           {user.role !== 'admin' && <p class="muted small">Aðeins stjórnendur geta samþykkt innsent efni.</p>}
@@ -334,7 +331,7 @@ app.get('/', async (c) => {
         </section>
       )}
       <div class="stats">
-        {[['news', 'birtar fréttir', '/stjorn/frettir'], ['upcoming', 'leikir og viðburðir framundan', '/stjorn/vidburdir'], ['results', 'úrslit', '/stjorn/urslit'], ['pages', 'síður', '/stjorn/sidur'], ['clubs', 'deildir', '/stjorn/deildir'], ['photos', 'myndir í söfnum', '/stjorn/myndasofn']].map(([k, l, h]) => (
+        {[['plants', 'plöntur í plöntuskrá', '/stjorn/plontur'], ['instock', 'merktar „Til núna“', '/stjorn/plontur?in_stock=til'], ['news', 'birtar fréttir', '/stjorn/frettir'], ['ads', 'virkar auglýsingar', '/stjorn/auglysingar'], ['pages', 'síður', '/stjorn/sidur'], ['photos', 'myndir í söfnum', '/stjorn/myndasofn']].map(([k, l, h]) => (
           <a href={h}><b>{counts?.[k] ?? 0}</b><span>{l}</span></a>
         ))}
       </div>
@@ -345,7 +342,8 @@ app.get('/', async (c) => {
           const t = contentTypes.find((x) => x.table === r.entity);
           let title = '';
           try { const d = JSON.parse(r.data); title = d.title || d.name || ''; } catch { /* tómt */ }
-          const href = r.entity === 'pages' ? `/stjorn/sidur/${r.entity_id}` : t ? `/stjorn/${t.key}/${r.entity_id}` : '#';
+          if (r.entity === 'settings') title = 'Forsíða og stillingar';
+          const href = r.entity === 'settings' ? '/stjorn/stillingar' : r.entity === 'pages' ? `/stjorn/sidur/${r.entity_id}` : t ? `/stjorn/${t.key}/${r.entity_id}` : '#';
           return <tr><td>{dateTime(r.created_at)}</td><td>{r.who ?? '—'}</td><td>{actionLabel(r.action)} <a href={href}>{title || `#${r.entity_id}`}</a></td></tr>;
         })}</tbody>
       </table>
@@ -380,15 +378,12 @@ app.post('/upload', async (c) => {
 // Hvar skrá er notuð á vefnum: skrá sem er í notkun er ekki eytt svo myndir og tenglar brotni ekki
 const MEDIA_USES: [string, string, string, string[]][] = [
   ['Síða', 'pages', 'title', ['body']],
+  ['Planta', 'plants', 'name', ['image', 'description']],
   ['Frétt', 'news', 'title', ['body', 'image']],
-  ['Mót/viðburður', 'events', 'title', ['description', 'image', 'attachment']],
-  ['Úrslit', 'results', 'title', ['body', 'attachment']],
-  ['Aðildarfélag', 'clubs', 'name', ['logo', 'description']],
-  ['Stjórn/nefnd', 'committees', 'name', ['body']],
-  ['Skjal', 'documents', 'title', ['body', 'file']],
-  ['Styrktaraðili', 'sponsors', 'name', ['logo']],
+  ['Viðburður', 'events', 'title', ['description', 'image', 'attachment']],
+  ['Auglýsing', 'ads', 'title', ['image']],
+  ['Samstarfsaðili', 'sponsors', 'name', ['logo']],
   ['Myndasafn', 'albums', 'title', ['description', 'cover']],
-  ['Aðalfundur', 'assembly_docs', 'title', ['file']],
   ['Stilling', 'settings', 'key', ['value']],
 ];
 async function mediaUses(db: D1Database, key: string): Promise<string[]> {
@@ -541,12 +536,14 @@ app.get('/skrar', async (c) => {
 type PageRow = { id: number; parent_id: number | null; slug: string; path: string; title: string; body: string; module: string; sort: number; in_menu: number; status: string; updated_at: string };
 
 // Efnislistar sem eru ekki lengur notaðir á vefnum (sameinaðir öðrum); birtast ekki í vali fyrir nýjar síður
-const RETIRED_MODULES = ['competitions', 'submitted'];
+const RETIRED_MODULES = ['competitions', 'submitted', 'articles', 'results', 'schedule', 'clubs', 'committees', 'documents', 'laws', 'grant', 'assemblies', 'archive'];
 const MODULES: Record<string, string> = {
-  '': 'Engin (venjuleg síða)', news: 'Fréttalisti', articles: 'Greinar (ásamt aðsendum greinum)', submitted: 'Aðsendar greinar (eingöngu)', events: 'Mót og viðburðir', competitions: 'Mótaskrá (eingöngu mót)',
-  results: 'Úrslit', schedule: 'Æfingatafla (stundaskrá allra deilda)', clubs: 'Deildir', committees: 'Stjórn og nefndir', documents: 'Fundargerðir og skjöl', albums: 'Myndasöfn', sponsors: 'Styrktaraðilar',
-  subpages: 'Listi yfir undirsíður', laws: 'Lög og reglugerðir (undirsíður í felligluggum, flokkaðar)',
-  sections: 'Undirsíður á einni síðu, hver í felliglugga', grant: 'Umsóknarform um styrki', assemblies: 'Aðalfundir (úr liðnum Aðalfundir í vefumsjón)', archive: 'Undirsíður á einni síðu, nýjasta opin og eldri í felligluggum', first: 'Vísa beint á fyrstu undirsíðu',
+  '': 'Engin (venjuleg síða)', plants: 'Plöntur úr plöntuskrá (flokkur eftir slóð síðunnar, t.d. plontur/rosir)', news: 'Fréttalisti',
+  events: 'Viðburðir og námskeið', albums: 'Myndasöfn', contact: 'Hafa samband: upplýsingar og kort', sponsors: 'Samstarfsaðilar',
+  subpages: 'Listi yfir undirsíður', sections: 'Undirsíður á einni síðu, hver í felliglugga', first: 'Vísa beint á fyrstu undirsíðu',
+  // Úr eldri grunni; aðeins sýnt ef síða notar það nú þegar
+  articles: 'Greinar', submitted: 'Aðsendar greinar', competitions: 'Mótaskrá', results: 'Úrslit', schedule: 'Æfingatafla', clubs: 'Deildir',
+  committees: 'Stjórn og nefndir', documents: 'Skjöl', laws: 'Lög og reglugerðir', grant: 'Umsóknarform', assemblies: 'Aðalfundir', archive: 'Safn undirsíðna',
 };
 
 function staffOnly(c: Context<AppEnv>) {
@@ -585,7 +582,7 @@ app.get('/sidur', async (c) => {
   return page(c, 'Síður og valmynd', 'sidur', (
     <>
       <div class="title-row"><h1>Síður og valmynd</h1><a class="btn" href="/stjorn/sidur/nytt">Ný síða</a></div>
-      <p class="lead">Efstu síðurnar sem eru „í valmynd“ mynda aðalvalmynd vefsins og undirsíður þeirra birtast sem flipar. Sumar síður, t.d. Lög og reglugerðir og Héraðsþing, sýna undirsíður sínar sem felliglugga; smelltu á „Sýna kafla“ til að sjá þær. Notaðu örvarnar til að raða.</p>
+      <p class="lead">Efstu síðurnar sem eru „í valmynd“ mynda aðalvalmynd vefsins og undirsíður þeirra birtast sem flipar. Síður sem sýna undirsíður sínar sem felliglugga hafa hnappinn „Sýna kafla“. Notaðu örvarnar til að raða.</p>
       <table class="tbl tree">
         <thead><tr><th>Síða</th><th>Valmynd</th><th>Staða</th><th></th></tr></thead>
         <tbody>{tree(null, 0)}</tbody>
@@ -615,7 +612,7 @@ async function pageForm(c: Context<AppEnv>, p: Partial<PageRow>, error?: string)
           </div>
           <div class="field"><label for="module">Efnislisti á síðunni</label>
             <select id="module" name="module">{Object.entries(MODULES).filter(([k]) => !RETIRED_MODULES.includes(k) || k === p.module).map(([k, l]) => <option value={k} selected={k === (p.module ?? '')}>{l}</option>)}</select>
-            <small class="help">Birtir t.d. fréttir eða mót og viðburði fyrir neðan texta síðunnar.</small>
+            <small class="help">Birtir t.d. plöntur, fréttir eða viðburði fyrir neðan texta síðunnar.</small>
           </div>
           <div class="field"><label class="check"><input type="checkbox" name="in_menu" value="1" checked={p.in_menu !== 0} /> Sýna í valmynd</label></div>
           <div class="field wide"><label for="body">Texti</label><textarea id="body" name="body" class="rte" rows={16}>{p.body ?? ''}</textarea></div>
@@ -772,40 +769,8 @@ app.get('/stillingar', async (c) => {
         </div>
         <div class="form-actions"><button class="btn">Vista</button><a class="btn ghost cancel" href="/stjorn" data-back>Hætta við</a></div>
       </form>
-      {(await featureFlags(db)).leikir && <section class="panel" id="leikir">
-        <h2>Leikir frá sérsamböndum</h2>
-        <p class="muted">Leikir allra liða Flóru hjá KSÍ, KKÍ og BLÍ, líka yngri flokka, eru sóttir sjálfkrafa á 15 mínútna fresti og birtast í Leikir og viðburðir og á síðu viðkomandi deildar. Breyttur leiktími eða völlur uppfærist sjálfkrafa. Leik sem settur er í drög er haldið í drögum.</p>
-        <p class="small">{await s('games_synced_at') ? <>Síðast sótt: {dateTime((await s('games_synced_at')).replace('T', ' ').slice(0, 19))}</> : 'Leikir hafa ekki verið sóttir enn.'}</p>
-        {await s('games_error') && <div class="flash err">Síðasta tilraun tókst ekki: {await s('games_error')}</div>}
-        <form method="post" action="/stjorn/leikir" class="form-grid">
-          <div class="field"><label class="check"><input type="checkbox" name="games_enabled" value="1" checked={(await s('games_enabled', '1')) === '1'} /> Sækja leiki sjálfkrafa</label></div>
-          <div class="field"><label for="games_club">Félag í leikjadagskrá</label><input id="games_club" name="games_club" value={await s('games_club', 'hamar')} /><small class="help">Auðkenni félagsins í leikjadagskránni, venjulega „hamar“.</small></div>
-          <div class="form-actions wide"><button class="btn ghost">Vista</button><button class="btn" formaction="/stjorn/leikir/uppfaera">Sækja leiki núna</button></div>
-        </form>
-      </section>}
     </>
   ));
-});
-
-app.post('/leikir', async (c) => {
-  const deny = staffOnly(c); if (deny) return deny;
-  const f = await c.req.formData();
-  await setSetting(c.env.DB, 'games_enabled', f.get('games_enabled') ? '1' : '0');
-  await setSetting(c.env.DB, 'games_club', String(f.get('games_club') ?? '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '') || 'hamar');
-  return c.redirect('/stjorn/stillingar?m=vistad#leikir');
-});
-
-app.post('/leikir/uppfaera', async (c) => {
-  const deny = staffOnly(c); if (deny) return deny;
-  const f = await c.req.formData();
-  await setSetting(c.env.DB, 'games_enabled', f.get('games_enabled') ? '1' : '0');
-  await setSetting(c.env.DB, 'games_club', String(f.get('games_club') ?? '').trim().toLowerCase().replace(/[^a-z0-9-]/g, '') || 'hamar');
-  try {
-    const r = await syncGames(c.env);
-    return c.redirect('/stjorn/stillingar?m=leikir&n=' + encodeURIComponent(`${r.total} leikir í dagskrá: ${r.added} nýir, ${r.updated} uppfærðir, ${r.removed} fjarlægðir.`) + '#leikir');
-  } catch {
-    return c.redirect('/stjorn/stillingar#leikir');
-  }
 });
 
 app.post('/stillingar', async (c) => {
@@ -1290,38 +1255,40 @@ function adminOnly(c: Context<AppEnv>) {
   return can(c.get('user'), 'admin') ? null : c.text('Aðeins stjórnendur hafa aðgang að þessu.', 403);
 }
 
+// Starfsheiti sem stungið er upp á (hægt að skrifa annað)
+const JOB_TITLES = ['Framkvæmdastjóri', 'Fjármálastjóri', 'Rekstrarstjóri', 'Verslunarstjóri', 'Ræktunarstjóri', 'Garðyrkjufræðingur', 'Starfsmaður í verslun', 'Markaðsmál', 'Bókhald'];
+const USER_ROLES: Record<string, string> = { admin: 'Stjórnandi', editor: 'Ritstjóri' };
+
 app.get('/notendur', async (c) => {
   const deny = adminOnly(c); if (deny) return deny;
-  const users = await all<{ id: number; email: string; name: string; role: string; club: string | null; active: number; last_login_at: string | null }>(c.env.DB,
-    'SELECT u.id, u.email, u.name, u.role, cl.name AS club, u.active, u.last_login_at FROM users u LEFT JOIN clubs cl ON cl.id = u.club_id ORDER BY u.active DESC, u.role, u.email');
-  const clubs = await all<{ id: number; name: string }>(c.env.DB, 'SELECT id, name FROM clubs ORDER BY name');
-  const roles: Record<string, string> = { admin: 'Stjórnandi', editor: 'Ritstjóri', club: 'Deildaraðgangur' };
+  const users = await all<{ id: number; email: string; name: string; job_title: string; role: string; active: number; last_login_at: string | null }>(c.env.DB,
+    'SELECT id, email, name, job_title, role, active, last_login_at FROM users ORDER BY active DESC, role, name, email');
   return page(c, 'Notendur', 'notendur', (
     <>
       <h1>Notendur</h1>
-      <p class="lead">Starfsfólk með @{c.env.STAFF_DOMAIN}-netfang getur skráð sig inn sem ritstjóri án boðs. Formönnum deilda þarf að bjóða hér og tengja þá við sitt félag.</p>
+      <p class="lead">Starfsfólk Flóru sem hefur aðgang að vefumsjón. <strong>Stjórnendur</strong> hafa fullan aðgang, þar á meðal að notendum og stillingum. <strong>Ritstjórar</strong> sjá um plöntur, fréttir, auglýsingar, myndir og síður. Allir með @{c.env.STAFF_DOMAIN}-netfang geta skráð sig inn sem ritstjórar án boðs.</p>
       <section class="panel">
-        <h2>Bjóða notanda</h2>
+        <h2>Bjóða starfsmanni</h2>
         <form method="post" action="/stjorn/notendur/bjoda" class="form-grid">
-          <div class="field"><label for="email">Netfang</label><input id="email" name="email" type="email" required placeholder="formadur@gmail.com" /></div>
+          <div class="field"><label for="email">Netfang</label><input id="email" name="email" type="email" required placeholder={`nafn@${c.env.STAFF_DOMAIN}`} /></div>
           <div class="field"><label for="name">Nafn</label><input id="name" name="name" /></div>
-          <div class="field"><label for="role">Hlutverk</label><select id="role" name="role">{Object.entries(roles).map(([k, l]) => <option value={k} selected={k === 'club'}>{l}</option>)}</select></div>
-          <div class="field"><label for="club_id">Aðildarfélag</label><select id="club_id" name="club_id"><option value="">—</option>{clubs.map((cl) => <option value={String(cl.id)}>{cl.name}</option>)}</select></div>
+          <div class="field"><label for="job_title">Starfsheiti</label><input id="job_title" name="job_title" list="job-titles" placeholder="T.d. Framkvæmdastjóri" /></div>
+          <div class="field"><label for="role">Aðgangur</label><select id="role" name="role">{Object.entries(USER_ROLES).map(([k, l]) => <option value={k} selected={k === 'editor'}>{l}</option>)}</select></div>
           <div class="form-actions wide"><button class="btn">Senda boð</button></div>
         </form>
+        <datalist id="job-titles">{JOB_TITLES.map((t) => <option value={t} />)}</datalist>
       </section>
       <table class="tbl">
-        <thead><tr><th>Notandi</th><th>Hlutverk</th><th>Félag</th><th>Síðast inni</th><th></th></tr></thead>
+        <thead><tr><th>Starfsmaður</th><th>Aðgangur</th><th>Síðast inni</th><th></th></tr></thead>
         <tbody>{users.map((u) => (
           <tr class={u.active ? '' : 'inactive'}>
-            <td><strong>{u.name || '—'}</strong><div class="muted small">{u.email}</div></td>
-            <td>{roles[u.role]}</td>
-            <td>{u.club ?? '—'}</td>
+            <td><strong>{u.name || '—'}</strong>{u.job_title && <span class="muted"> · {u.job_title}</span>}<div class="muted small">{u.email}</div></td>
+            <td>{USER_ROLES[u.role] ?? 'Ritstjóri'}</td>
             <td>{u.last_login_at ? dateLong(u.last_login_at) : <span class="muted">Aldrei</span>}</td>
             <td class="row-actions">
               <form method="post" action={`/stjorn/notendur/${u.id}`} class="inline user-edit">
-                <select name="role" aria-label="Hlutverk">{Object.entries(roles).map(([k, l]) => <option value={k} selected={k === u.role}>{l}</option>)}</select>
-                <select name="club_id" aria-label="Félag"><option value="">—</option>{clubs.map((cl) => <option value={String(cl.id)} selected={cl.name === u.club}>{cl.name}</option>)}</select>
+                <input name="job_title" value={u.job_title} list="job-titles" placeholder="Starfsheiti" aria-label="Starfsheiti" />
+                <select name="role" aria-label="Aðgangur">{Object.entries(USER_ROLES).map(([k, l]) => <option value={k} selected={k === u.role}>{l}</option>)}</select>
                 <button class="btn small ghost">Vista</button>
                 {u.id !== c.get('user')!.id && <button class="btn small ghost" name="active" value={u.active ? '0' : '1'}>{u.active ? 'Loka aðgangi' : 'Opna aðgang'}</button>}
               </form>
@@ -1337,12 +1304,14 @@ app.post('/notendur/bjoda', async (c) => {
   const deny = adminOnly(c); if (deny) return deny;
   const f = await c.req.formData();
   const email = String(f.get('email') || '').trim().toLowerCase();
-  const role = ['admin', 'editor', 'club'].includes(String(f.get('role'))) ? String(f.get('role')) : 'club';
-  const clubId = f.get('club_id') ? parseInt(String(f.get('club_id')), 10) : null;
+  const role = String(f.get('role')) === 'admin' ? 'admin' : 'editor';
+  const jobTitle = String(f.get('job_title') || '').trim().slice(0, 80);
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return c.redirect('/stjorn/notendur');
-  await run(c.env.DB, `INSERT INTO users (email, name, role, club_id) VALUES (?, ?, ?, ?)
-    ON CONFLICT(email) DO UPDATE SET role = excluded.role, club_id = excluded.club_id, active = 1, name = CASE WHEN excluded.name != '' THEN excluded.name ELSE users.name END`,
-    email, String(f.get('name') || '').trim(), role, role === 'club' ? clubId : null);
+  await run(c.env.DB, `INSERT INTO users (email, name, job_title, role, club_id) VALUES (?, ?, ?, ?, NULL)
+    ON CONFLICT(email) DO UPDATE SET role = excluded.role, club_id = NULL, active = 1,
+      name = CASE WHEN excluded.name != '' THEN excluded.name ELSE users.name END,
+      job_title = CASE WHEN excluded.job_title != '' THEN excluded.job_title ELSE users.job_title END`,
+    email, String(f.get('name') || '').trim(), jobTitle, role);
   // Boðstengill gildir í 7 daga svo fólk nái að opna póstinn
   const token = await createLoginToken(c.env, email, 7 * 24 * 60);
   const sent = await sendMail(c.env, email, 'Þér hefur verið boðinn aðgangur að vef Flóru',
@@ -1354,9 +1323,10 @@ app.post('/notendur/:id{[0-9]+}', async (c) => {
   const deny = adminOnly(c); if (deny) return deny;
   const f = await c.req.formData();
   const id = parseInt(c.req.param('id'), 10);
-  const role = ['admin', 'editor', 'club'].includes(String(f.get('role'))) ? String(f.get('role')) : 'club';
-  const clubId = f.get('club_id') ? parseInt(String(f.get('club_id')), 10) : null;
-  await run(c.env.DB, 'UPDATE users SET role = ?, club_id = ? WHERE id = ?', role, role === 'club' ? clubId : null, id);
+  const role = String(f.get('role')) === 'admin' ? 'admin' : 'editor';
+  // Stjórnandi getur ekki tekið stjórnandaaðgang af sjálfum sér
+  const keepRole = id === c.get('user')!.id ? 'admin' : role;
+  await run(c.env.DB, 'UPDATE users SET role = ?, club_id = NULL, job_title = ? WHERE id = ?', keepRole, String(f.get('job_title') || '').trim().slice(0, 80), id);
   if (f.get('active') !== null && id !== c.get('user')!.id) {
     await run(c.env.DB, 'UPDATE users SET active = ? WHERE id = ?', f.get('active') === '1' ? 1 : 0, id);
     if (f.get('active') === '0') await run(c.env.DB, 'DELETE FROM sessions WHERE user_id = ?', id);
@@ -1597,7 +1567,7 @@ async function editForm(c: Context<AppEnv>, t: ContentType, row: Partial<Row> | 
         {t.status && !isNew && <StatusPill status={status} />}
         {!isNew && t.publicUrl && (!t.status || status === 'published') && <a class="btn ghost" href={t.publicUrl(row as Row)} target="_blank">Skoða á vef</a>}
       </div>
-      {row?.review_note && status === 'rejected' && <div class="flash err">Athugasemd frá aðalstjórn: {String(row.review_note)}</div>}
+      {row?.review_note && status === 'rejected' && <div class="flash err">Athugasemd frá stjórnanda: {String(row.review_note)}</div>}
       {isPending && user.role === 'admin' && (
         <section class="panel attention">
           <h2>Bíður samþykktar</h2>
