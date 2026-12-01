@@ -303,6 +303,12 @@ for page, cat in CAT_BY_PAGE.items():
         fields = parse_desc(it.get('desc', ''))
         add_plant(name, cat, image=media(it['uri']), **fields)
 
+# Innsláttarvillur í latneskum heitum á gamla vefnum
+LATIN_FIX = {'Dorothenanthus bellidiformis': 'Dorotheanthus bellidiformis', 'Dorothenanthus bellidiformi': 'Dorotheanthus bellidiformis',
+             'Argyanthemum frutescens': 'Argyranthemum frutescens'}
+for p in plants.values():
+    p['latin'] = LATIN_FIX.get(p['latin'], p['latin'])
+
 # Rósir: tegund rósar í lýsingu (klasarós, eðalrós …)
 for p in plants.values():
     if p['category'] == 'rosir' and not p['hardiness']:
@@ -392,19 +398,19 @@ TREES = [
     ('acer.platanoides.royal.red', "Broddhlynur 'Royal Red'", "Acer platanoides 'Royal Red'", 'lauffellandi'),
     ('gardakvistill', 'Garðakvistill', 'Spiraea', 'lauffellandi'),
     ('salix.artica.fjallavidir', 'Fjallavíðir', 'Salix arctica', 'lauffellandi'),
-    ('fagursyrena.elinor', "Fagursýrena 'Elinor'", "Syringa 'Elinor'", 'lauffellandi'),
+    ('fagursyrena.elinor', "Fagursýrena 'Elinor'", "Syringa × prestoniae 'Elinor'", 'lauffellandi'),
     ('sorbus.commixta.fjallareynir', 'Fjallareynir', 'Sorbus commixta', 'lauffellandi'),
-    ('rosareynir', 'Rósareynir', '', 'lauffellandi'),
+    ('rosareynir', 'Rósareynir', 'Sorbus rosea', 'lauffellandi'),
     ('cytisus.x.beanii.osiris.geislasopur', "Geislasópur 'Osiris'", "Cytisus × beanii 'Osiris'", 'lauffellandi'),
     ('cytisus.andreanus.gullsopur', "Gullsópur 'Andreanus'", "Cytisus scoparius 'Andreanus'", 'lauffellandi'),
     ('prunus.padus.colorata.blodheggur', 'Blóðheggur', "Prunus padus 'Colorata'", 'lauffellandi'),
-    ('svartsopur', 'Svartsópur', '', 'lauffellandi'),
-    ('gljasyrena.villa.nova', "Gljásýrena 'Villa Nova'", '', 'lauffellandi'),
+    ('svartsopur', 'Svartsópur', 'Cytisus nigricans', 'lauffellandi'),
+    ('gljasyrena.villa.nova', "Gljásýrena 'Villa Nova'", 'Syringa josikaea', 'lauffellandi'),
     ('heggur', 'Heggur', 'Prunus padus', 'lauffellandi'),
     ('populus.trichocarpa.keisari.alaskaosp', "Alaskaösp 'Keisari'", "Populus trichocarpa 'Keisari'", 'lauffellandi'),
     ('spiraea.birkikvistur', 'Birkikvistur', 'Spiraea betulifolia', 'lauffellandi'),
     ('fagus.sylvatica.beyki', 'Beyki', 'Fagus sylvatica', 'lauffellandi'),
-    ('bersarunni', 'Bersarunni', '', 'lauffellandi'),
+    ('bersarunni', 'Bersarunni', 'Viburnum edule', 'lauffellandi'),
     ('prunus.nipponica.brilliant.rosakirsi', "Rósakirsi 'Brilliant'", "Prunus nipponica 'Brilliant'", 'lauffellandi'),
     ('caragana.arborescens.pendula.hengikergi', 'Hengikergi', "Caragana arborescens 'Pendula'", 'lauffellandi'),
     ('Chamaecyparis.Sungold', "Ertusýprus 'Sungold'", "Chamaecyparis pisifera 'Sungold'", 'barrtre'),
@@ -412,13 +418,13 @@ TREES = [
     ('ilex.meservae.blue.prince.kristtyrnir', "Kristþyrnir 'Blue Prince'", "Ilex × meserveae 'Blue Prince'", 'barrtre'),
     ('vetrarbroddur', 'Vetrarbroddur', '', 'barrtre'),
     ('juniperus.squamata.blue.carpet', "Himalajaeinir 'Blue Carpet'", "Juniperus squamata 'Blue Carpet'", 'barrtre'),
-    ('cotoneaster.dammeri.skogholm', "Skriðmispill 'Skogholm'", "Cotoneaster dammeri 'Skogholm'", 'barrtre'),
+    ('cotoneaster.dammeri.skogholm', "Mispill 'Skogholm'", "Cotoneaster × suecicus 'Skogholm'", 'barrtre'),
     ('abies.lasiocarpa.fjallathinur', 'Fjallaþinur', 'Abies lasiocarpa', 'barrtre'),
-    ('kumquat.citrus.fortunella.margarita', 'Kumquat', 'Fortunella margarita', 'avaxtatre'),
+    ('kumquat.citrus.fortunella.margarita', 'Kumquat', 'Citrus japonica', 'avaxtatre'),
     ('eplatre.fjolskyldu', 'Fjölskyldueplatré', 'Malus domestica', 'avaxtatre'),
     ('hvit.rifsber', 'Hvít rifsber', 'Ribes rubrum', 'avaxtatre'),
     ('ferskjur', 'Ferskjutré', 'Prunus persica', 'avaxtatre'),
-    ('kattafletta.anna', "Kattaflétta 'Anna'", '', 'klifurjurtir'),
+    ('kattafletta.anna', "Kattaflétta 'Anna'", 'Actinidia kolomikta', 'klifurjurtir'),
     ('clematis', 'Bergsóley', 'Clematis', 'klifurjurtir'),
     ('bergfletta', 'Bergflétta', 'Hedera helix', 'klifurjurtir'),
     # Fjölæringar: mynd og latneskt heiti bætast við plöntu úr listanum
@@ -427,7 +433,7 @@ TREES = [
     ('sedum.hybridum.klettahnodri', 'Klettahnoðri', 'Sedum hybridum', 'fjolaeringar'),
     ('sedum.aizoon.gullhnodri', 'Gullhnoðri', 'Sedum aizoon', 'fjolaeringar'),
     ('Potentilla.thurberi.dreyramura', 'Dreyrarmura', 'Potentilla thurberi', 'fjolaeringar'),
-    ('paeonia.lactiflora.silkibondaros', 'Bóndarós', 'Paeonia lactiflora', 'fjolaeringar'),
+    ('paeonia.lactiflora.silkibondaros', 'Silkibóndarós (ýmsir litir)', 'Paeonia lactiflora', 'fjolaeringar'),
     ('Linaria_alpina.alfamunnur', 'Álfamunnur', 'Linaria alpina', 'fjolaeringar'),
     ('inula.orientalis.hlidarsunna', 'Hlíðarsunna', 'Inula orientalis', 'fjolaeringar'),
     ('Eryngium.alpinum.alpatyrnir', 'Alpaþyrnir', 'Eryngium alpinum', 'fjolaeringar'),
@@ -443,7 +449,7 @@ TREES = [
     ('pilea-3852265', 'Pilea', 'Pilea', 'pottablom'),
     ('pranagogreen-Philodendron-Red', 'Philodendron red', 'Philodendron', 'pottablom'),
     ('Calathea_roseopicta', 'Calathea roseopicta', 'Calathea roseopicta', 'pottablom'),
-    ('one-dracaena-compacta', 'Compacta minni', 'Dracaena compacta', 'pottablom'),
+    ('one-dracaena-compacta', 'Compacta minni', "Dracaena fragrans 'Compacta'", 'pottablom'),
     ('peperomia-flower', 'Peperomia', 'Peperomia', 'pottablom'),
     ('coleus-leaves', 'Coleus (kólus)', 'Coleus', 'pottablom'),
     ('anthurium', 'Flamingó', 'Anthurium', 'pottablom'),
@@ -464,6 +470,10 @@ for key, name, latin, cat in TREES:
             p['latin'] = latin
     else:
         add_plant(name, cat, latin=latin, image=media(it['uri']), hardiness='inni' if cat == 'pottablom' else '')
+
+# Bóndarós (Paeonia) er ættkvíslin; myndin af silkibóndarós (P. lactiflora) fer á þá plöntu
+if 'bondaros' in plants:
+    plants['bondaros']['latin'] = 'Paeonia'
 
 # ---------- Síður ----------
 
