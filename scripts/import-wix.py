@@ -521,13 +521,8 @@ for b in blocks('umokkur'):
 about_html = ''.join(about)
 add_page(14, None, 'um-floru', 'Um Flóru', about_html, '', 50)
 
-contact = ('<p>Flóra garðyrkjustöð<br>Heiðmörk 38<br>810 Hveragerði</p>'
-           '<p>Sími: <a href="tel:4834800">483 4800</a><br>Netfang: <a href="mailto:flora@floragardyrkjustod.is">flora@floragardyrkjustod.is</a></p>'
-           '<p><a href="https://www.google.com/maps/search/?api=1&amp;query=Fl%C3%B3ra%20gar%C3%B0yrkjust%C3%B6%C3%B0%20Hei%C3%B0m%C3%B6rk%2038%20Hverager%C3%B0i" rel="noopener">Sjá á korti</a> · '
-           '<a href="https://ja.is/flora-gardyrkjustod/" rel="noopener">Flóra á Já.is</a></p>'
-           '<p>Við viljum heyra þínar hugmyndir. Sendu okkur línu og við svörum eins fljótt og við getum.</p>'
-           '<p>Fylgstu með okkur á <a href="https://www.facebook.com/floragardyrkjustod" rel="noopener">Facebook</a> og <a href="https://www.instagram.com/floragardyrkjustod/" rel="noopener">Instagram</a>.</p>')
-add_page(15, 14, 'hafa-samband', 'Hafa samband', contact, '', 10)
+# Heimilisfang, sími, opnunartími, samfélagsmiðlar og kort koma úr stillingum (einingin „contact“)
+add_page(15, 14, 'hafa-samband', 'Hafa samband', '<p>Við viljum heyra þínar hugmyndir. Sendu okkur línu og við svörum eins fljótt og við getum.</p>', 'contact', 10)
 add_page(16, None, 'english', 'English',
          '<h2>Flóra garden centre</h2><p>Flóra is a family-run garden centre and nursery in Hveragerði, South Iceland, with roots going back to 1953. '
          'We grow and sell bedding plants, perennials, roses, trees and shrubs, herbs and house plants, as well as pots, soil and fertiliser.</p>'

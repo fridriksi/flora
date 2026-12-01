@@ -260,6 +260,48 @@ const PlantListing = ({ data, base }: { data: Awaited<ReturnType<typeof plantLis
   </>
 );
 
+/** Hafa samband: upplýsingaspjöld og Google-kort með staðsetningu (allt úr Forsíða og stillingar) */
+async function contactView(c: Context<AppEnv>) {
+  const db = c.env.DB;
+  const address = await getSetting(db, 'contact_address', 'Heiðmörk 38, 810 Hveragerði');
+  const phone = await getSetting(db, 'contact_phone', '');
+  const email = await getSetting(db, 'contact_email', 'flora@floragardyrkjustod.is');
+  const hours = (await getSetting(db, 'opening_hours', DEFAULT_HOURS)).split('\n').map((l) => l.split('|').map((x) => x.trim())).filter((l) => l[0]);
+  const social = (await Promise.all(([['Facebook', 'facebook'], ['Instagram', 'instagram']] as const)
+    .map(async ([name, icon]) => ({ name, icon, url: (await getSetting(db, 'social_' + icon)).trim() })))).filter((x) => /^https?:\/\//.test(x.url));
+  const place = 'Flóra garðyrkjustöð, ' + address;
+  const q = encodeURIComponent(place);
+  return (
+    <div class="contact">
+      <div class="contact-cards">
+        <section class="contact-card">
+          <h2><Icon name="pin" />Heimilisfang</h2>
+          <p><strong>Flóra garðyrkjustöð</strong>{address.split(',').map((l) => <><br />{l.trim()}</>)}</p>
+          <p class="contact-links"><a href={'https://www.google.com/maps/dir/?api=1&destination=' + q} rel="noopener" target="_blank">Leiðarlýsing<Icon name="chevronRight" /></a></p>
+        </section>
+        <section class="contact-card">
+          <h2><Icon name="phone" />Sími og netfang</h2>
+          <p>{phone && <><a class="contact-big" href={'tel:' + phone.replace(/\s/g, '')}>{phone}</a><br /></>}<a href={'mailto:' + email}>{email}</a></p>
+        </section>
+        <section class="contact-card">
+          <h2><Icon name="clock" />Opnunartími</h2>
+          <dl class="contact-hours">{hours.map(([a, b]) => b !== undefined ? <div><dt>{a}</dt><dd>{b}</dd></div> : <div><dd>{a}</dd></div>)}</dl>
+        </section>
+        {social.length > 0 && (
+          <section class="contact-card">
+            <h2><Icon name="leaf" />Fylgstu með okkur</h2>
+            <p class="contact-social">{social.map((x) => <a href={x.url} rel="noopener" target="_blank"><Icon name={x.icon} />{x.name}</a>)}</p>
+          </section>
+        )}
+      </div>
+      <figure class="contact-map">
+        <iframe title={'Kort: ' + place} src={'https://www.google.com/maps?q=' + q + '&z=15&output=embed'} loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
+        <figcaption><a href={'https://www.google.com/maps/search/?api=1&query=' + q} rel="noopener" target="_blank">Opna í Google Maps</a></figcaption>
+      </figure>
+    </div>
+  );
+}
+
 app.get('/planta/:slug', async (c) => {
   const p = await one<PlantCardRow & { id: number; description: string; bloom: string; hardiness: string; conditions: string; uses: string; price: string }>(c.env.DB,
     "SELECT * FROM plants WHERE slug = ? AND status = 'published'", c.req.param('slug'));
@@ -911,6 +953,7 @@ app.get('/*', async (c) => {
   const base = '/' + p.path;
   let moduleView: Child = null;
   switch (p.module) {
+    case 'contact': moduleView = await contactView(c); break;
     case 'plants': moduleView = <PlantListing data={await plantList(c, plantCategoriesFor(p.slug))} base={base} />; break;
     case 'news': moduleView = <NewsListing data={await newsList(c)} base={base} />; break;
     case 'articles': moduleView = <NewsListing data={await newsList(c, ['grein', 'adsend'])} base={base} />; break;
