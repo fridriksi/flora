@@ -1,0 +1,28 @@
+{
+  "name": "flora-vefur",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "db:migrate": "wrangler d1 migrations apply flora --local",
+    "db:seed": "wrangler d1 execute flora --local --file=seed/flora.sql",
+    "setup": "npm run db:migrate && npm run db:seed",
+    "dev": "npm run static && wrangler dev",
+    "check": "npm run static && tsc --noEmit",
+    "test": "node scripts/smoke-test.mjs",
+    "deploy": "npm run static && wrangler deploy",
+    "static": "node scripts/build-static.mjs",
+    "import:media": "node scripts/upload-media.mjs"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "hono": "^4.13.23",
+    "xss": "^1.0.17"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261127.1",
+    "esbuild": "0.28.2",
+    "tinymce": "^6.8.5",
+    "typescript": "^7.0.2",
+    "wrangler": "^4.169.0"
+  }
+}

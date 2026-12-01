@@ -1,0 +1,27 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "flora-vefur",
+  "main": "src/index.tsx",
+  "compatibility_date": "2025-11-01",
+  "compatibility_flags": ["nodejs_compat"],
+  // CSS, JS og merki eru tekin inn í kóðann (npm run static); ritillinn (TinyMCE) kemur af jsDelivr
+  "d1_databases": [
+    // Gagnagrunnurinn flora á Cloudflare
+    { "binding": "DB", "database_name": "flora", "database_id": "61343213-104b-4528-969e-9b7e2d9552b9", "migrations_dir": "migrations" }
+  ],
+  // Myndir og skjöl (líka allar myndir af gamla Wix-vefnum undir wix/)
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "flora-media" }],
+  "vars": {
+    "SITE_URL": "https://flora-vefur.fridriksi.workers.dev",
+    // Lén sem fá ritstjóraaðgang sjálfkrafa
+    "STAFF_DOMAIN": "floragardyrkjustod.is",
+    // Sendandi kerfispósts. Til bráðabirgða frá midasala.com (staðfest í Resend) þar til floragardyrkjustod.is er tengt
+    "EMAIL_FROM": "midi@midasala.com",
+    "POSTMARK_STREAM": "outbound",
+    "POSTMARK_BROADCAST_STREAM": "broadcast",
+    // Aðeins í þróun (.dev.vars): innskráningartengill birtist á skjánum
+    "DEV_LOGIN_LINKS": "false"
+    // Leyndarmál (wrangler secret put): ADMIN_EMAILS, MASTER_EMAILS, LOGIN_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY
+  },
+  "observability": { "enabled": true }
+}

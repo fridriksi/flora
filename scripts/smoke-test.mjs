@@ -1,0 +1,102 @@
+// Prófar helstu leiðir í gegnum vef og vefumsjón Flóru á staðbundnum þjóni (npm run dev).
+// Krefst ADMIN_EMAILS=stjornandi@floragardyrkjustod.is og DEV_LOGIN_LINKS=true í .dev.vars,
+// og að gagnagrunnurinn hafi verið fylltur með npm run setup (efni gamla vefsins).
+import { createRequire } from 'node:module';
+import { existsSync } from 'node:fs';
+const require = createRequire(import.meta.url);
+const { chromium } = require('playwright');
+
+const BASE = process.env.BASE_URL || 'http://localhost:8787';
+const stamp = Date.now().toString(36);
+let failures = 0;
+const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) failures++; };
+const get = async (path) => { const r = await fetch(BASE + path, { redirect: 'manual' }); return { status: r.status, location: r.headers.get('location') ?? '', text: await r.text() }; };
+
+async function login(page, email) {
+  await page.goto(`${BASE}/stjorn/innskraning`);
+  await page.fill('#email', email);
+  await page.click('button:has-text("Senda innskráningartengil")');
+  const link = page.locator('.dev-box a');
+  if (!(await link.count())) return false;
+  await link.click();
+  await page.waitForURL(`${BASE}/stjorn`);
+  return true;
+}
+
+async function setRte(page, html) {
+  await page.waitForFunction(() => window.tinymce && tinymce.activeEditor && tinymce.activeEditor.initialized);
+  await page.evaluate((h) => { const eds = tinymce.get(); eds[eds.length - 1].setContent(h); }, html);
+}
+
+const browser = await chromium.launch();
+async function newPage() {
+  const ctx = await browser.newContext();
+  await ctx.route(/fonts\.(googleapis|gstatic)\.com/, (r) => r.abort());
+  // Ritillinn kemur af jsDelivr; í prófunum er staðbundið afrit notað (sama útgáfa)
+  await ctx.route(/cdn\.jsdelivr\.net\/npm\/tinymce@6\.8\.5\//, (r) => {
+    const file = 'node_modules/tinymce/' + new URL(r.request().url()).pathname.split('/tinymce@6.8.5/')[1];
+    return existsSync(file) ? r.fulfill({ path: file }) : r.fulfill({ status: 404 });
+  });
+  return ctx.newPage();
+}
+
+try {
+  // 1. Opni vefurinn: efni gamla vefsins er komið
+  const home = await get('/');
+  ok(home.status === 200 && home.text.includes('Velkomin í Flóru') && home.text.includes('Úrvalið'), 'Forsíða með stóru myndinni og flokkum');
+  ok(home.text.includes('Heiðmörk 38') && home.text.includes('Opnunartími'), 'Heimilisfang og opnunartími á forsíðu');
+  const roses = await get('/plontur/rosir');
+  ok(roses.status === 200 && roses.text.includes('Ingrid Bergman') && parseInt(roses.text.match(/(\d+) plöntur/)?.[1] ?? '0', 10) >= 37, 'Rósasíðan sýnir allar rósirnar af gamla vefnum (37)');
+  const perennials = await get('/plontur/fjolaeringar?q=bóndarós');
+  ok(perennials.text.includes('/planta/bondaros'), 'Leit í fjölæringum finnur bóndarós');
+  const rock = await get('/plontur/fjolaeringar?steinhaed=1');
+  ok(rock.text.includes('Steinhæðaplöntur') && /(\d+) plöntur/.test(rock.text) && parseInt(rock.text.match(/(\d+) plöntur/)[1], 10) > 50, 'Sía fyrir steinhæðaplöntur');
+  const trees = await get('/plontur/tre-og-runnar?flokkur=barrtre');
+  ok(trees.text.includes('Fjallaþinur') && !trees.text.includes('Garðahlynur'), 'Flokkasía í trjám og runnum');
+  const plant = await get('/planta/allgold');
+  ok(plant.status === 200 && plant.text.includes('Klasarós') && plant.text.includes('0,5 – 1 m'), 'Plöntusíða með lýsingu og hæð');
+  const search = await get('/leit?q=' + encodeURIComponent('bergflétta'));
+  ok(search.text.includes('/planta/bergfletta'), 'Leit á vefnum finnur plöntur');
+  ok((await get('/um-floru')).text.includes('Garðyrkjustöð Ingibjargar'), 'Saga stöðvarinnar á Um Flóru');
+  ok((await get('/frettir')).text.includes('Heimsending á blómum'), 'Fréttir og tilboð af gamla vefnum');
+  const old = await get('/barrtreogsigraenir');
+  ok(old.status === 301 && old.location.endsWith('/plontur/tre-og-runnar?flokkur=barrtre'), 'Gamlar slóðir vísa á nýja staðinn (301)');
+
+  // 2. Vefumsjón: stjórnandi bætir við plöntu, merkir hana „Til núna“ og hún birtist á vefnum
+  const admin = await newPage();
+  admin.on('dialog', (d) => d.accept());
+  ok(await login(admin, 'stjornandi@floragardyrkjustod.is'), 'Stjórnandi skráir sig inn með tengli');
+  ok(await admin.locator('.side a:has-text("Plöntuskrá")').count() > 0, 'Plöntuskrá í valmynd vefumsjónar');
+  await admin.goto(`${BASE}/stjorn/plontur?q=Ingrid`);
+  ok(await admin.locator('text=Ingrid Bergman').count() > 0, 'Plöntulisti í vefumsjón');
+  await admin.goto(`${BASE}/stjorn/plontur/nytt`);
+  const name = `Prufurós ${stamp}`;
+  await admin.fill('#f_name', name);
+  await admin.fill('#f_latin', 'Rosa prufa');
+  await admin.selectOption('#f_category', 'rosir');
+  await admin.selectOption('#f_in_stock', 'til');
+  await admin.fill('#f_height', '40–60 sm');
+  await setRte(admin, '<p>Ilmandi prufurós.</p>');
+  const publish = admin.locator('[name="status"][value="published"]');
+  if (await publish.count()) await publish.first().check().catch(() => publish.first().click());
+  await Promise.all([admin.waitForURL(/\/stjorn\/plontur\/\d+/), admin.click('.form-actions button.btn:not(.ghost)')]);
+  const listed = await get('/plontur/rosir?til=1');
+  ok(listed.text.includes(name), 'Ný planta merkt „Til núna“ birtist í síu á vefnum');
+
+  // 3. Opnunartími stilltur í vefumsjón birtist efst á öllum síðum
+  await admin.goto(`${BASE}/stjorn/stillingar`);
+  const before = await admin.inputValue('#opening_hours_short');
+  await admin.fill('#opening_hours_short', `Opið kl. 10–18 (${stamp})`);
+  await Promise.all([admin.waitForURL(/m=vistad/), admin.click('.form-actions button.btn')]);
+  ok((await get('/plontur')).text.includes(`Opið kl. 10–18 (${stamp})`), 'Opnunartími úr stillingum birtist efst á síðum');
+  await admin.goto(`${BASE}/stjorn/stillingar`);
+  await admin.fill('#opening_hours_short', before);
+  await Promise.all([admin.waitForURL(/m=vistad/), admin.click('.form-actions button.btn')]);
+} catch (e) {
+  console.error(e);
+  failures++;
+} finally {
+  await browser.close();
+}
+console.log(failures ? `\n${failures} prófanir mistókust` : '\nAllar prófanir stóðust');
+process.exit(failures ? 1 : 0);

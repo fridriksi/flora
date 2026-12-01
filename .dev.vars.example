@@ -1,0 +1,10 @@
+SITE_URL=http://localhost:8787
+DEV_LOGIN_LINKS=true
+# Afritaðu í .dev.vars fyrir staðbundna þróun
+ADMIN_EMAILS=stjornandi@floragardyrkjustod.is
+# Sér master-síðuna (/stjorn/master) þar sem viðbætur eru virkjaðar
+MASTER_EMAILS=stjornandi@floragardyrkjustod.is
+# Fyrir „Skrá inn með Google“ (valkvætt)
+# GOOGLE_CLIENT_ID=
+# GOOGLE_CLIENT_SECRET=
+# IMPORT_TOKEN=  (aðeins meðan efni er flutt inn)
