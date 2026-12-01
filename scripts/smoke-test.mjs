@@ -83,6 +83,29 @@ try {
   const listed = await get('/plontur/rosir?til=1');
   ok(listed.text.includes(name), 'Ný planta merkt „Til núna“ birtist í síu á vefnum');
 
+  // 2b. Notendur: stjórnandi stofnar starfsmann með lykilorði (enginn tölvupóstur), starfsmaðurinn skráir sig inn, aðgangi lokað
+  await admin.goto(`${BASE}/stjorn/notendur`);
+  const staffEmail = `prufa.${stamp}@floragardyrkjustod.is`;
+  await admin.fill('#email', staffEmail);
+  await admin.fill('#name', `Prufa ${stamp}`);
+  await admin.fill('#job_title', 'Fjármálastjóri');
+  await admin.fill('#password', 'Gardyrkja-2026');
+  await admin.fill('#password2', 'Gardyrkja-2026');
+  await Promise.all([admin.waitForURL(/m=stofnadur/), admin.click('button:has-text("Stofna notanda")')]);
+  ok((await admin.content()).includes('Fjármálastjóri'), 'Stjórnandi stofnar starfsmann með starfsheiti og lykilorði');
+  const staff = await newPage();
+  await staff.goto(`${BASE}/stjorn/innskraning`);
+  await staff.fill('#pw-email', staffEmail);
+  await staff.fill('#pw', 'Gardyrkja-2026');
+  await staff.click('form:has(#pw) button.btn');
+  await staff.waitForLoadState();
+  ok(staff.url().endsWith('/stjorn'), 'Starfsmaður skráir sig inn með lykilorðinu');
+  await admin.click(`a:has-text("Prufa ${stamp}")`);
+  await admin.selectOption('#active', '0');
+  await Promise.all([admin.waitForURL(/m=vistad/), admin.click('.form-actions button.btn')]);
+  await staff.goto(`${BASE}/stjorn`);
+  ok(staff.url().includes('innskraning'), 'Lokaður starfsmaður er skráður út');
+
   // 3. Opnunartími stilltur í vefumsjón birtist efst á öllum síðum
   await admin.goto(`${BASE}/stjorn/stillingar`);
   const before = await admin.inputValue('#opening_hours_short');
