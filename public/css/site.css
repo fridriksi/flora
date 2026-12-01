@@ -532,6 +532,7 @@ details.record[open] { padding-bottom: 12px; }
 .social-band ul { list-style: none; margin: 0; padding: 0; display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
 .social-band a { display: inline-flex; align-items: center; gap: 8px; padding: 9px 16px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: var(--blue); font-weight: 600; text-decoration: none; min-height: 44px; box-sizing: border-box; }
 .social-band a:hover { background: var(--blue); border-color: var(--blue); color: #fff; }
+.social-band a:hover .icon, .social-band a:focus-visible .icon { color: #fff; }
 .social-band .icon { width: 20px; height: 20px; }
 
 /* Forsíða: fréttir (aðalfrétt, tvær með lítilli mynd, eldri fréttir í lista) */
