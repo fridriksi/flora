@@ -866,3 +866,8 @@ h1, h2 { text-transform: uppercase; }
 .social-title { color: #fff; }
 .footer-hours li { align-items: flex-start; text-align: left; }
 .footer-hours span { color: #dcf0ee; }
+
+/* Heiti í haus með sama svip og letrið í merki Flóru: feitt antikvaletur og gleitt hástafaletur undir */
+.brand > span.brand-word { font: 700 2.1rem/1 "EB Garamond", Garamond, "Times New Roman", serif; letter-spacing: .06em; text-transform: uppercase; color: #fff; }
+.brand-word small { display: block; font: 500 .78rem/1 var(--body); letter-spacing: .32em; text-transform: uppercase; color: #dcf0ee; margin-top: 6px; padding-left: .1em; }
+@media (max-width: 520px) { .brand > span.brand-word { font-size: 1.6rem; } .brand-word small { font-size: .62rem; letter-spacing: .26em; } }

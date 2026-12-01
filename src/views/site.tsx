@@ -44,7 +44,7 @@ export const Layout: FC<{
         {image && <meta property="og:image" content={image} />}
         <link rel="icon" href="/img/favicon.png" type="image/png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@700&family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
         <link rel="stylesheet" href={asset('/css/site.css')} />
         <link rel="alternate" type="application/rss+xml" title="Fréttir Flóru" href="/rss.xml" />
       </head>
@@ -63,7 +63,7 @@ export const Layout: FC<{
           <div class="wrap header-inner">
             <a class="brand" href="/">
               <span class="brand-badge"><img src="/img/flora-takn.png" alt="" width="92" height="61" /></span>
-              <span>Flóra<small>Garðyrkjustöð í Hveragerði</small></span>
+              <span class="brand-word">Flóra<small>Garðyrkjustöð</small></span>
             </a>
             <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="valmynd">
               <Icon name="menu" /><span>Valmynd</span>
