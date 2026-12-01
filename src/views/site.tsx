@@ -27,9 +27,11 @@ export const Layout: FC<{
   image?: string;
   /** Full slóð síðunnar (og:url) */
   url?: string;
+  /** Skipuleg gögn fyrir leitarvélar (schema.org), sett í <script type="application/ld+json"> */
+  jsonLd?: Record<string, unknown>;
   lang?: string;
   children?: Child;
-}> = ({ title, chrome, path, description, image, url, lang, children }) => {
+}> = ({ title, chrome, path, description, image, url, jsonLd, lang, children }) => {
   const fullTitle = title === 'Forsíða' ? 'Flóra garðyrkjustöð' : `${title} – Flóra`;
   // Stakar færslur (frétt, viðburður …) merkja sinn hluta í valmyndinni
   const SECTION: Record<string, string> = { frett: 'frettir', album: 'frettir', vidburdur: 'frettir', planta: 'plontur' };
@@ -54,6 +56,7 @@ export const Layout: FC<{
         {image?.endsWith('/img/deila.jpg') && <><meta property="og:image:width" content="1200" /><meta property="og:image:height" content="630" /></>}
         <meta property="og:image:alt" content={title === 'Forsíða' ? 'Flóra garðyrkjustöð' : title} />
         <meta name="twitter:card" content="summary_large_image" />
+        {jsonLd && <script type="application/ld+json">{raw(JSON.stringify(jsonLd).replace(/</g, '\\u003c'))}</script>}
         {image && <meta name="twitter:image" content={image} />}
         <link rel="icon" href="/img/favicon.png" type="image/png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -78,6 +81,7 @@ export const Layout: FC<{
               <span class="brand-badge"><img src="/img/flora-takn.png" alt="" width="92" height="61" /></span>
               <span class="brand-word">Flóra<small>Garðyrkjustöð</small></span>
             </a>
+            <a href="/oskalisti" class="wish-mobile" title="Óskalistinn minn" aria-label="Óskalistinn minn"><Icon name="heart" /><b class="wish-count" data-wish-count hidden>0</b></a>
             <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="valmynd">
               <Icon name="menu" /><span>Valmynd</span>
             </button>
@@ -93,6 +97,11 @@ export const Layout: FC<{
                     )}
                   </li>
                 ))}
+                <li class="wish-li">
+                  <a href="/oskalisti" class={'wish-link' + (path === '/oskalisti' ? ' on' : '')} title="Óskalistinn minn">
+                    <Icon name="heart" /><span class="wish-label">Óskalisti</span><b class="wish-count" data-wish-count hidden>0</b>
+                  </a>
+                </li>
                 <li class="search-li">
                   <form action="/leit" method="get" class="nav-search" role="search">
                     <label class="sr" for="leit-q">Leita</label>

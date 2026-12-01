@@ -5,6 +5,7 @@ import type { FC } from 'hono/jsx';
  * Öll tákn eru teiknuð með sömu línuþykkt og fá lit úr CSS (.icon), svo þau eru alls staðar eins á litinn.
  */
 const PATHS = {
+  heart: <path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0112 7.4a4.4 4.4 0 017.5 2.5C19.5 15.4 12 20 12 20z" />,
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4" /></>,
   leaf: <><path d="M5 19c0-8 5-13 14-14-1 9-6 14-14 14z" /><path d="M5 19l7-7" /></>,
   ruler: <><path d="M4 16.5L16.5 4 20 7.5 7.5 20z" /><path d="M8 12.5l1.5 1.5M10.5 10l2 2M13 7.5l1.5 1.5" /></>,

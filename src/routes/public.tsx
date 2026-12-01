@@ -59,14 +59,14 @@ async function chrome(c: Context<AppEnv>): Promise<SiteChrome> {
   };
 }
 
-async function render(c: Context<AppEnv>, title: string, body: Child, opts: { description?: string; image?: string; status?: number; lang?: string; fresh?: boolean } = {}) {
+async function render(c: Context<AppEnv>, title: string, body: Child, opts: { description?: string; image?: string; status?: number; lang?: string; fresh?: boolean; jsonLd?: Record<string, unknown> } = {}) {
   const ch = await chrome(c);
   // Deilimyndir þurfa fulla slóð; síður án eigin myndar fá sjálfgefnu deilimyndina
   const reqUrl = new URL(c.req.url);
   const image = new URL(opts.image || '/img/deila.jpg', reqUrl.origin).href;
   const description = opts.description || DEFAULT_DESCRIPTION;
   const html = (
-    <Layout title={title} chrome={ch} path={reqUrl.pathname} description={description} image={image} url={reqUrl.origin + reqUrl.pathname} lang={opts.lang}>
+    <Layout title={title} chrome={ch} path={reqUrl.pathname} description={description} image={image} url={reqUrl.origin + reqUrl.pathname} jsonLd={opts.jsonLd} lang={opts.lang}>
       {body}
     </Layout>
   );
@@ -188,7 +188,7 @@ app.get('/', async (c) => {
         )}
       </div>
     </div>
-  ), { description: 'Flóra garðyrkjustöð, Heiðmörk 38 í Hveragerði. Sumarblóm, fjölæringar, rósir, tré og runnar, mat- og kryddjurtir, pottaplöntur, pottar og ker.', image: '/img/deila.jpg' });
+  ), { description: 'Flóra garðyrkjustöð, Heiðmörk 38 í Hveragerði. Sumarblóm, fjölæringar, rósir, tré og runnar, mat- og kryddjurtir, pottaplöntur, pottar og ker.', image: '/img/deila.jpg', jsonLd: await storeJsonLd(c) });
 });
 
 // ---------- Plöntuskrá ----------
@@ -204,8 +204,16 @@ function plantCategoriesFor(slug: string): string[] {
   return Object.keys(PLANT_CATEGORIES);
 }
 
+/** Hjarta á plöntuspjaldi og plöntusíðu: setur plöntuna á óskalista gestsins (site.js sér um ástandið) */
+const WishButton = ({ slug, name, big }: { slug: string; name: string; big?: boolean }) => (
+  <button type="button" class={big ? 'wish-btn big' : 'wish-btn'} data-wish={slug} aria-pressed="false" aria-label={`Setja ${name} á óskalistann`} title="Setja á óskalistann">
+    <Icon name="heart" />{big && <span data-wish-text>Setja á óskalistann</span>}
+  </button>
+);
+
 const PlantCard = ({ p }: { p: PlantCardRow }) => (
   <li class="plant-card">
+    <WishButton slug={p.slug} name={p.name} />
     <a href={'/planta/' + p.slug}>
       <span class="plant-img">{p.image ? <img src={p.image} alt="" loading="lazy" /> : <img class="ph" src="/img/flora-takn.png" alt="" />}
         {p.in_stock === 'til' && <span class="stock-tag">Til núna</span>}</span>
@@ -318,6 +326,98 @@ async function contactView(c: Context<AppEnv>) {
   );
 }
 
+/** Upplýsingar um Flóru fyrir leitarvélar (schema.org GardenStore), allt úr Forsíða og stillingar */
+async function storeJsonLd(c: Context<AppEnv>): Promise<Record<string, unknown>> {
+  const db = c.env.DB;
+  const origin = new URL(c.req.url).origin;
+  const address = await getSetting(db, 'contact_address', 'Heiðmörk 38, 810 Hveragerði');
+  const [street, rest = ''] = address.split(',').map((x) => x.trim());
+  const m = rest.match(/^(\d{3})\s+(.+)$/);
+  const phone = (await getSetting(db, 'contact_phone', '')).replace(/\s/g, '');
+  const social = (await Promise.all(['facebook', 'instagram'].map((k) => getSetting(db, 'social_' + k)))).map((x) => x.trim()).filter((x) => /^https?:\/\//.test(x));
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'GardenStore',
+    name: 'Flóra garðyrkjustöð',
+    url: origin + '/',
+    logo: origin + '/img/flora-merki.png',
+    image: origin + '/img/deila.jpg',
+    description: DEFAULT_DESCRIPTION,
+    ...(phone ? { telephone: phone.startsWith('+') ? phone : '+354' + phone } : {}),
+    email: await getSetting(db, 'contact_email', 'flora@floragardyrkjustod.is'),
+    address: { '@type': 'PostalAddress', streetAddress: street, ...(m ? { postalCode: m[1], addressLocality: m[2] } : {}), addressCountry: 'IS' },
+    ...(social.length ? { sameAs: social } : {}),
+  };
+}
+
+// ---------- Óskalisti ----------
+// Listinn sjálfur er geymdur í vafra gestsins (localStorage). Hver merking er skráð nafnlaust svo starfsfólk sjái vinsældir.
+
+app.get('/oskalisti', async (c) => render(c, 'Óskalistinn minn', (
+  <>
+    <PageHead title="Óskalistinn minn" lead="Plönturnar sem þér líst vel á" />
+    <div class="wrap block">
+      <p class="wish-intro">Smelltu á hjartað á plöntu til að setja hana á óskalistann. Listinn er geymdur í þessum vafra, svo þú getur skoðað hann aftur seinna eða sýnt starfsfólkinu hann í símanum þegar þú kemur í Flóru.</p>
+      <div data-wish-list>
+        <p class="muted" data-wish-empty>Óskalistinn er tómur. Skoðaðu <a href="/plontur">plöntuskrána</a> og smelltu á hjartað á plöntum sem þér líst vel á.</p>
+        <ul class="plant-grid" data-wish-items></ul>
+        <p class="wish-actions" data-wish-actions hidden><button type="button" class="btn ghost" data-wish-clear>Tæma óskalistann</button></p>
+      </div>
+    </div>
+  </>
+), { description: 'Óskalistinn þinn í Flóru: plönturnar sem þér líst vel á.', fresh: true }));
+
+app.get('/api/oskalisti', async (c) => {
+  const slugs = (c.req.query('s') ?? '').split(',').map((x) => x.trim()).filter((x) => /^[a-z0-9-]{1,120}$/.test(x)).slice(0, 200);
+  if (!slugs.length) return c.json([]);
+  const rows = await all<PlantCardRow>(c.env.DB, `SELECT ${PLANT_COLS} FROM plants WHERE status = 'published' AND slug IN (${slugs.map(() => '?').join(',')})`, ...slugs);
+  const order = new Map(slugs.map((x, i) => [x, i]));
+  rows.sort((a, b) => (order.get(a.slug) ?? 0) - (order.get(b.slug) ?? 0));
+  c.header('Cache-Control', 'no-store');
+  return c.json(rows.map((r) => ({ ...r, category: PLANT_CATEGORIES[r.category] ?? '' })));
+});
+
+app.post('/api/oskalisti', async (c) => {
+  let body: { slug?: unknown; on?: unknown };
+  try { body = await c.req.json(); } catch { return c.json({ ok: false }, 400); }
+  const slug = typeof body.slug === 'string' && /^[a-z0-9-]{1,120}$/.test(body.slug) ? body.slug : '';
+  const plant = slug ? await one<{ id: number }>(c.env.DB, "SELECT id FROM plants WHERE slug = ? AND status = 'published'", slug) : null;
+  if (!plant) return c.json({ ok: false }, 404);
+  await c.env.DB.prepare('INSERT INTO wishlist_events (plant_id, delta) VALUES (?, ?)').bind(plant.id, body.on === false ? -1 : 1).run();
+  return c.json({ ok: true });
+});
+
+// ---------- Leitarvélar: robots.txt og vefkort ----------
+
+app.get('/robots.txt', (c) => {
+  const origin = new URL(c.req.url).origin;
+  return c.text(`User-agent: *\nAllow: /\nDisallow: /stjorn\nDisallow: /api/\nDisallow: /oskalisti\n\nSitemap: ${origin}/sitemap.xml\n`, 200, { 'Cache-Control': 'public, max-age=3600' });
+});
+
+app.get('/sitemap.xml', async (c) => {
+  const db = c.env.DB;
+  const origin = new URL(c.req.url).origin;
+  const day = (d: string | null | undefined) => (d ? String(d).slice(0, 10) : '');
+  const [pages, plants, news, albums, events] = await Promise.all([
+    all<{ path: string; updated_at: string }>(db, "SELECT path, updated_at FROM pages WHERE status = 'published' ORDER BY sort"),
+    all<{ slug: string; updated_at: string }>(db, "SELECT slug, updated_at FROM plants WHERE status = 'published' ORDER BY name"),
+    all<{ slug: string; published_at: string }>(db, "SELECT slug, published_at FROM news WHERE status = 'published' AND published_at <= datetime('now') ORDER BY published_at DESC"),
+    all<{ slug: string; updated_at: string }>(db, 'SELECT slug, updated_at FROM albums ORDER BY date DESC'),
+    all<{ id: number; updated_at: string }>(db, "SELECT id, updated_at FROM events WHERE status = 'published' ORDER BY starts_at DESC"),
+  ]);
+  const urls: [string, string][] = [
+    ['/', ''],
+    ...pages.map((p) => ['/' + p.path, day(p.updated_at)] as [string, string]),
+    ...plants.map((p) => ['/planta/' + p.slug, day(p.updated_at)] as [string, string]),
+    ...news.map((n) => ['/frett/' + n.slug, day(n.published_at)] as [string, string]),
+    ...albums.map((a) => ['/album/' + a.slug, day(a.updated_at)] as [string, string]),
+    ...events.map((e) => ['/vidburdur/' + e.id, day(e.updated_at)] as [string, string]),
+  ];
+  const body = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+    urls.map(([u, d]) => `<url><loc>${escapeHtml(origin + encodeURI(u))}</loc>${d ? `<lastmod>${d}</lastmod>` : ''}</url>`).join('\n') + '\n</urlset>\n';
+  return c.body(body, 200, { 'content-type': 'application/xml; charset=utf-8', 'Cache-Control': 'public, max-age=3600' });
+});
+
 app.get('/planta/:slug', async (c) => {
   const p = await one<PlantCardRow & { id: number; description: string; bloom: string; hardiness: string; conditions: string; uses: string; price: string }>(c.env.DB,
     "SELECT * FROM plants WHERE slug = ? AND status = 'published'", c.req.param('slug'));
@@ -352,6 +452,7 @@ app.get('/planta/:slug', async (c) => {
           {p.conditions && <><h2 class="plant-h">Aðstæður</h2><p>{p.conditions}</p></>}
           {p.uses && <><h2 class="plant-h">Hentar í</h2><p>{p.uses}</p></>}
           {p.price && <p class="plant-price">Verð: <b>{p.price}</b></p>}
+          <p><WishButton slug={p.slug} name={p.name} big /></p>
           <p class="plant-ask">Viltu vita hvort plantan er til? Hringdu í okkur eða <a href="/um-floru/hafa-samband">sendu okkur línu</a>.</p>
           <p><a href={catUrl}><Icon name="chevronLeft" />{catPage?.title ?? 'Plöntuskráin'}</a></p>
         </div>
@@ -1260,7 +1361,7 @@ app.get('/*', async (c) => {
         </div>
       </div>
     </>
-  ), { description: plainText(p.body, 160) || undefined, lang: p.path === 'en' ? 'en' : undefined });
+  ), { description: plainText(p.body, 160) || undefined, lang: p.path === 'en' ? 'en' : undefined, jsonLd: p.module === 'contact' ? await storeJsonLd(c) : undefined });
 });
 
 export async function notFound(c: Context<AppEnv>) {

@@ -37,6 +37,7 @@ export const AdminLayout: FC<{ title: string; user: User | null; active?: string
                     <h3 class="side-h">Plöntur</h3>
                     <ul>
                       {link('/stjorn/plontur', 'Plöntuskrá', 'plontur')}
+                      {link('/stjorn/oskalistar', 'Vinsælast á óskalistum', 'oskalistar')}
                     </ul>
                     <h3 class="side-h">Fréttir</h3>
                     <ul>

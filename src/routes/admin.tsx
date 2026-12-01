@@ -14,7 +14,7 @@ import { syncGames } from '../games';
 import { FEATURES, featureFlags, featureForPath, isMaster, setFeature } from '../features';
 import { type GrantField, type GrantFieldType, GRANT_FIELD_TYPES, GRANT_CORE, DEFAULT_GRANT_FORM, grantForm } from '../grant';
 import { DEFAULT_TILES, DEFAULT_HOURS } from '../lib';
-import { contentTypes, getType, STATUS_LABELS, type ContentType, type Field } from '../content-types';
+import { contentTypes, getType, STATUS_LABELS, PLANT_CATEGORIES, type ContentType, type Field } from '../content-types';
 import { AdminLayout, FieldInput, StatusPill } from '../views/admin';
 import { Icon } from '../views/icons';
 import { asset } from '../static';
@@ -297,6 +297,9 @@ app.get('/', async (c) => {
     (SELECT count(*) FROM ads WHERE active = 'birt' AND (active_to IS NULL OR active_to = '' OR active_to >= date('now'))) AS ads,
     (SELECT count(*) FROM pages) AS pages, (SELECT count(*) FROM photos) AS photos`);
   const newApps = (await featureFlags(db)).umsoknir ? await all<{ id: number; title: string; created_at: string }>(db, "SELECT id, title, created_at FROM applications WHERE status = 'ny' ORDER BY created_at") : [];
+  const wished = await all<{ id: number; name: string; adds: number }>(db,
+    `SELECT p.id, p.name, count(*) AS adds FROM wishlist_events w JOIN plants p ON p.id = w.plant_id
+     WHERE w.delta > 0 AND w.created_at >= datetime('now', '-30 days') GROUP BY p.id ORDER BY adds DESC LIMIT 5`);
   const recent = await all<{ entity: string; entity_id: number; action: string; created_at: string; who: string | null; data: string }>(db,
     'SELECT r.entity, r.entity_id, r.action, r.created_at, u.email AS who, r.data FROM revisions r LEFT JOIN users u ON u.id = r.user_id ORDER BY r.id DESC LIMIT 12');
   return page(c, 'Yfirlit', 'home', (
@@ -335,6 +338,12 @@ app.get('/', async (c) => {
           <a href={h}><b>{counts?.[k] ?? 0}</b><span>{l}</span></a>
         ))}
       </div>
+      {wished.length > 0 && (
+        <section class="panel">
+          <div class="title-row"><h2>Vinsælast á óskalistum (30 dagar)</h2><a href="/stjorn/oskalistar">Sjá allt</a></div>
+          <ol class="wish-top">{wished.map((w) => <li><a href={`/stjorn/plontur/${w.id}`}>{w.name}</a> <span class="muted">{w.adds} {w.adds % 10 === 1 && w.adds % 100 !== 11 ? 'merking' : 'merkingar'}</span></li>)}</ol>
+        </section>
+      )}
       <h2>Nýlegar breytingar</h2>
       <table class="tbl">
         <thead><tr><th>Hvenær</th><th>Hver</th><th>Hvað</th></tr></thead>
@@ -1498,6 +1507,63 @@ function canEdit(t: ContentType, user: User, row: Row | null): boolean {
   if (!row) return true; // nýtt innsent efni
   return row.club_id === user.club_id && row.status !== 'published';
 }
+
+// ---------- Óskalistar: hvaða plöntur gestir merkja við ----------
+
+const WISH_PERIODS: Record<string, [string, string | null]> = { '30': ['Síðustu 30 dagar', '-30 days'], '7': ['Síðustu 7 dagar', '-7 days'], '365': ['Síðasta ár', '-365 days'], alls: ['Frá upphafi', null] };
+
+app.get('/oskalistar', async (c) => {
+  const deny = staffOnly(c); if (deny) return deny;
+  const period = c.req.query('timabil') && c.req.query('timabil')! in WISH_PERIODS ? c.req.query('timabil')! : '30';
+  const [label, since] = WISH_PERIODS[period];
+  const cat = c.req.query('flokkur') && c.req.query('flokkur')! in PLANT_CATEGORIES ? c.req.query('flokkur')! : '';
+  const where = cat ? 'AND p.category = ?' : '';
+  const rows = await all<{ id: number; name: string; slug: string; category: string; image: string; in_stock: string; now: number; adds: number }>(c.env.DB,
+    `SELECT p.id, p.name, p.slug, p.category, p.image, p.in_stock,
+       SUM(w.delta) AS now,
+       SUM(CASE WHEN w.delta > 0 ${since ? "AND w.created_at >= datetime('now', ?)" : ''} THEN 1 ELSE 0 END) AS adds
+     FROM wishlist_events w JOIN plants p ON p.id = w.plant_id
+     WHERE 1 = 1 ${where}
+     GROUP BY p.id HAVING adds > 0 OR now > 0
+     ORDER BY adds DESC, now DESC, p.name COLLATE NOCASE LIMIT 100`, ...(since ? [since] : []), ...(cat ? [cat] : []));
+  const totals = await one<{ adds: number; plants: number }>(c.env.DB,
+    `SELECT count(*) AS adds, count(DISTINCT plant_id) AS plants FROM wishlist_events WHERE delta > 0 ${since ? "AND created_at >= datetime('now', ?)" : ''}`, ...(since ? [since] : []));
+  const byCat = await all<{ category: string; adds: number }>(c.env.DB,
+    `SELECT p.category, count(*) AS adds FROM wishlist_events w JOIN plants p ON p.id = w.plant_id WHERE w.delta > 0 ${since ? "AND w.created_at >= datetime('now', ?)" : ''} GROUP BY p.category ORDER BY adds DESC`, ...(since ? [since] : []));
+  const max = Math.max(1, ...rows.map((r) => r.adds));
+  return page(c, 'Vinsælast á óskalistum', 'oskalistar', (
+    <>
+      <h1>Vinsælast á óskalistum</h1>
+      <p class="lead">Gestir vefsins geta merkt við plöntur með hjarta og safnað þeim á óskalista. Hér sést hvaða plöntur eru oftast merktar. Engar persónuupplýsingar eru skráðar, aðeins hvaða planta var merkt og hvenær.</p>
+      <form method="get" class="toolbar filter-bar">
+        <div class="fb-field"><label for="timabil">Tímabil</label><select id="timabil" name="timabil" data-autosubmit>{Object.entries(WISH_PERIODS).map(([k, [l]]) => <option value={k} selected={k === period}>{l}</option>)}</select></div>
+        <div class="fb-field"><label for="flokkur">Flokkur</label><select id="flokkur" name="flokkur" data-autosubmit><option value="">Allir flokkar</option>{Object.entries(PLANT_CATEGORIES).map(([k, l]) => <option value={k} selected={k === cat}>{l}</option>)}</select></div>
+        <noscript><button class="btn">Sía</button></noscript>
+      </form>
+      <div class="stats">
+        <div><b>{totals?.adds ?? 0}</b><span>merkingar · {label.toLowerCase()}</span></div>
+        <div><b>{totals?.plants ?? 0}</b><span>ólíkar plöntur merktar</span></div>
+        {byCat[0] && <div><b>{PLANT_CATEGORIES[byCat[0].category] ?? '—'}</b><span>vinsælasti flokkurinn</span></div>}
+      </div>
+      {rows.length === 0 ? <p class="muted">Engar plöntur hafa verið merktar á þessu tímabili.</p> : (
+        <table class="tbl">
+          <thead><tr><th>#</th><th>Planta</th><th>Flokkur</th><th>Merkingar · {label.toLowerCase()}</th><th>Á óskalistum núna</th><th></th></tr></thead>
+          <tbody>{rows.map((r, i) => (
+            <tr>
+              <td class="muted">{i + 1}</td>
+              <td><a href={`/stjorn/plontur/${r.id}`}><strong>{r.name}</strong></a>{r.in_stock === 'til' && <span class="muted small"> · Til núna</span>}</td>
+              <td>{PLANT_CATEGORIES[r.category] ?? '—'}</td>
+              <td><span class="wish-bar"><i style={`width:${Math.round((r.adds / max) * 100)}%`}></i></span> {r.adds}</td>
+              <td>{Math.max(0, r.now)}</td>
+              <td class="row-actions"><a class="btn small ghost" href={`/stjorn/plontur/${r.id}`}>Breyta</a></td>
+            </tr>
+          ))}</tbody>
+        </table>
+      )}
+      <p class="muted small">„Á óskalistum núna“ er fjöldi merkinga að frádregnum þeim sem hafa verið teknar af listum. Sami gestur getur aðeins haft hverja plöntu einu sinni á sínum lista.</p>
+    </>
+  ));
+});
 
 app.get('/:type', async (c) => {
   const t = getType(c.req.param('type'));

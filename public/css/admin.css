@@ -335,3 +335,9 @@ h1 { text-transform: uppercase; letter-spacing: .02em; font-size: 2rem; }
 .side-user small { color: #8fc2bd; }
 .side .badge { background: var(--green); color: #3b2200; }
 .btn { border-radius: 999px; }
+
+/* Óskalistar */
+.wish-bar { display: inline-block; vertical-align: middle; width: 120px; height: 10px; background: var(--tint); border-radius: 999px; overflow: hidden; margin-right: 6px; }
+.wish-bar i { display: block; height: 100%; background: #c8264f; border-radius: 999px; }
+.wish-top { margin: 0; padding-left: 1.4em; display: grid; gap: 4px; }
+.stats > div { background: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 14px 16px; color: var(--muted); }

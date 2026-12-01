@@ -62,6 +62,25 @@ try {
   const old = await get('/barrtreogsigraenir');
   ok(old.status === 301 && old.location.endsWith('/plontur/tre-og-runnar?flokkur=barrtre'), 'Gamlar slóðir vísa á nýja staðinn (301)');
 
+  // 1b. Óskalisti: gestur merkir við plöntur með hjarta, listinn geymist í vafranum og vinsældir sjást í vefumsjón
+  const guest = await newPage();
+  await guest.goto(`${BASE}/plontur/rosir`);
+  await guest.click('[data-wish="ingrid-bergman"]');
+  await guest.click('[data-wish="allgold"]');
+  ok((await guest.textContent('[data-wish-count]')) === '2', 'Hjarta setur plöntur á óskalistann og teljari í haus sýnir fjöldann');
+  await guest.goto(`${BASE}/planta/allgold`);
+  ok((await guest.getAttribute('.wish-btn.big', 'aria-pressed')) === 'true', 'Plöntusíða sýnir að plantan er á óskalistanum');
+  await guest.goto(`${BASE}/oskalisti`);
+  await guest.waitForSelector('[data-wish-items] li');
+  ok((await guest.locator('[data-wish-items] li').count()) === 2 && (await guest.textContent('[data-wish-items]')).includes('Ingrid Bergman'), 'Óskalistasíðan sýnir plönturnar');
+  await guest.click('[data-wish-items] [data-wish="allgold"]');
+  ok((await guest.locator('[data-wish-items] li').count()) === 1 && (await guest.textContent('[data-wish-count]')) === '1', 'Planta tekin af óskalistanum');
+  const robots = await get('/robots.txt');
+  ok(robots.text.includes('Sitemap:') && robots.text.includes('Disallow: /stjorn'), 'robots.txt vísar á vefkort og lokar á vefumsjón');
+  const sitemap = await get('/sitemap.xml');
+  ok(sitemap.text.includes('/planta/allgold') && sitemap.text.includes('/plontur/rosir'), 'Vefkort með síðum og plöntum');
+  ok(home.text.includes('"@type":"GardenStore"'), 'Skipuleg gögn um Flóru á forsíðu');
+
   // 2. Vefumsjón: stjórnandi bætir við plöntu, merkir hana „Til núna“ og hún birtist á vefnum
   const admin = await newPage();
   admin.on('dialog', (d) => d.accept());
@@ -82,6 +101,9 @@ try {
   await Promise.all([admin.waitForURL(/\/stjorn\/plontur\/\d+/), admin.click('.form-actions button.btn:not(.ghost)')]);
   const listed = await get('/plontur/rosir?til=1');
   ok(listed.text.includes(name), 'Ný planta merkt „Til núna“ birtist í síu á vefnum');
+
+  await admin.goto(`${BASE}/stjorn/oskalistar`);
+  ok((await admin.content()).includes('Ingrid Bergman'), 'Vinsælast á óskalistum sést í vefumsjón');
 
   // 2b. Notendur: stjórnandi stofnar starfsmann með lykilorði (enginn tölvupóstur), starfsmaðurinn skráir sig inn, aðgangi lokað
   await admin.goto(`${BASE}/stjorn/notendur`);

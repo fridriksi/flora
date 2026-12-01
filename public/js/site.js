@@ -167,3 +167,90 @@
     });
   }
 })();
+
+// Óskalisti: gestir merkja við plöntur með hjarta. Listinn er geymdur í vafranum (localStorage);
+// hver merking er líka skráð nafnlaust á þjóninum svo starfsfólk sjái hvað er vinsælast.
+(() => {
+  const KEY = 'flora-oskalisti';
+  const read = () => {
+    try { const v = JSON.parse(localStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.filter((x) => typeof x === 'string') : []; } catch { return []; }
+  };
+  const write = (list) => { try { localStorage.setItem(KEY, JSON.stringify(list)); } catch { /* einkavafri o.fl. */ } };
+  const track = (slug, on) => {
+    try { fetch('/api/oskalisti', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ slug, on }), keepalive: true }).catch(() => {}); } catch { /* ekkert */ }
+  };
+  const paint = () => {
+    const list = new Set(read());
+    document.querySelectorAll('[data-wish]').forEach((b) => {
+      const on = list.has(b.dataset.wish);
+      b.setAttribute('aria-pressed', String(on));
+      b.classList.toggle('on', on);
+      b.title = on ? 'Taka af óskalistanum' : 'Setja á óskalistann';
+      const t = b.querySelector('[data-wish-text]');
+      if (t) t.textContent = on ? 'Á óskalistanum' : 'Setja á óskalistann';
+    });
+    document.querySelectorAll('[data-wish-count]').forEach((el) => { el.textContent = String(list.size); el.hidden = list.size === 0; });
+  };
+
+  const box = document.querySelector('[data-wish-list]');
+  const items = box && box.querySelector('[data-wish-items]');
+  const listState = () => {
+    if (!box) return;
+    const n = items.children.length;
+    box.querySelector('[data-wish-empty]').hidden = n > 0;
+    box.querySelector('[data-wish-actions]').hidden = n === 0;
+  };
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+  const card = (p) => {
+    const li = el('li', 'plant-card');
+    const btn = el('button', 'wish-btn');
+    btn.type = 'button'; btn.dataset.wish = p.slug; btn.setAttribute('aria-label', `Taka ${p.name} af óskalistanum`);
+    btn.innerHTML = '<svg class="icon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.1A4.4 4.4 0 0112 7.4a4.4 4.4 0 017.5 2.5C19.5 15.4 12 20 12 20z"/></svg>';
+    const a = el('a'); a.href = '/planta/' + encodeURIComponent(p.slug);
+    const imgBox = el('span', 'plant-img');
+    const img = el('img'); img.alt = ''; img.loading = 'lazy';
+    if (p.image) img.src = p.image; else { img.src = '/img/flora-takn.png'; img.className = 'ph'; }
+    imgBox.append(img);
+    if (p.in_stock === 'til') imgBox.append(el('span', 'stock-tag', 'Til núna'));
+    const txt = el('span', 'plant-txt');
+    txt.append(el('strong', '', p.name));
+    if (p.latin) txt.append(el('em', '', p.latin));
+    const meta = [p.category, p.height].filter(Boolean).join(' · ');
+    if (meta) txt.append(el('small', '', meta));
+    a.append(imgBox, txt);
+    li.append(btn, a);
+    return li;
+  };
+  if (box) {
+    const list = read();
+    if (list.length) {
+      fetch('/api/oskalisti?s=' + encodeURIComponent(list.join(',')))
+        .then((r) => r.json())
+        .then((rows) => { rows.forEach((p) => items.append(card(p))); paint(); listState(); })
+        .catch(listState);
+    } else listState();
+    box.querySelector('[data-wish-clear]').addEventListener('click', () => {
+      read().forEach((slug) => track(slug, false));
+      write([]); items.replaceChildren(); paint(); listState();
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    const b = e.target.closest('[data-wish]');
+    if (!b) return;
+    e.preventDefault();
+    const slug = b.dataset.wish;
+    const list = read();
+    const i = list.indexOf(slug);
+    const on = i < 0;
+    if (on) list.unshift(slug); else list.splice(i, 1);
+    write(list);
+    track(slug, on);
+    if (!on && items && items.contains(b)) { b.closest('li').remove(); listState(); }
+    paint();
+  });
+  // Leit og síur skipta út plöntulistanum án þess að hlaða síðunni: merkja hjörtun upp á nýtt
+  const results = document.getElementById('section-results');
+  if (results) new MutationObserver(paint).observe(results, { childList: true, subtree: true });
+  paint();
+})();
