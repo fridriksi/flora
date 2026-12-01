@@ -16,6 +16,7 @@ import { asset } from '../static';
 import { featureFlags } from '../features';
 
 const app = new Hono<AppEnv>();
+const DEFAULT_DESCRIPTION = 'Flóra garðyrkjustöð, Heiðmörk 38 í Hveragerði. Sumarblóm, fjölæringar, rósir, tré og runnar, mat- og kryddjurtir, pottaplöntur, pottar og ker.';
 const PER_PAGE = 12;
 
 type PageRow = { id: number; parent_id: number | null; slug: string; path: string; title: string; body: string; module: string; sort: number; in_menu: number; status: string };
@@ -60,8 +61,12 @@ async function chrome(c: Context<AppEnv>): Promise<SiteChrome> {
 
 async function render(c: Context<AppEnv>, title: string, body: Child, opts: { description?: string; image?: string; status?: number; lang?: string; fresh?: boolean } = {}) {
   const ch = await chrome(c);
+  // Deilimyndir þurfa fulla slóð; síður án eigin myndar fá sjálfgefnu deilimyndina
+  const reqUrl = new URL(c.req.url);
+  const image = new URL(opts.image || '/img/deila.jpg', reqUrl.origin).href;
+  const description = opts.description || DEFAULT_DESCRIPTION;
   const html = (
-    <Layout title={title} chrome={ch} path={new URL(c.req.url).pathname} description={opts.description} image={opts.image} lang={opts.lang}>
+    <Layout title={title} chrome={ch} path={reqUrl.pathname} description={description} image={image} url={reqUrl.origin + reqUrl.pathname} lang={opts.lang}>
       {body}
     </Layout>
   );
@@ -172,7 +177,7 @@ app.get('/', async (c) => {
         )}
       </div>
     </div>
-  ), { description: 'Flóra garðyrkjustöð, Heiðmörk 38 í Hveragerði. Sumarblóm, fjölæringar, rósir, tré og runnar, mat- og kryddjurtir, pottaplöntur, pottar og ker.', image: hero.image || undefined });
+  ), { description: 'Flóra garðyrkjustöð, Heiðmörk 38 í Hveragerði. Sumarblóm, fjölæringar, rósir, tré og runnar, mat- og kryddjurtir, pottaplöntur, pottar og ker.', image: '/img/deila.jpg' });
 });
 
 // ---------- Plöntuskrá ----------
