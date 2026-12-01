@@ -67,9 +67,9 @@ const sportOptions = Object.fromEntries(SPORTS.map((s) => [s, s]));
 
 /** Auglýsingapláss á forsíðu og stærð myndar sem passar í hvert */
 export const AD_SLOTS: Record<string, string> = {
-  'forsida-midja': 'Forsíða 1: borði milli frétta og Framundan (1200 × 200 px)',
-  'forsida-hlid': 'Forsíða 2: hliðarborði meðfram síðunni, breiðir skjáir (160 × 600 px)',
-  'forsida-nedri': 'Forsíða 3: borði neðar á síðunni (1200 × 200 px)',
+  'forsida-midja': 'Forsíða: borði undir flokkunum (1200 × 200 px)',
+  'forsida-hlid': 'Forsíða: dálkur meðfram síðunni á breiðum skjám (160 × 600 px)',
+  'forsida-nedri': 'Forsíða: borði neðar á síðunni, fyrir ofan myndirnar (1200 × 200 px)',
 };
 
 export const STATUS_LABELS: Record<string, string> = {

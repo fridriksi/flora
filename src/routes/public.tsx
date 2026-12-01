@@ -101,6 +101,12 @@ app.get('/', async (c) => {
   const featured = inStock.length >= 4 ? inStock : await all<PlantCardRow>(db, `SELECT ${PLANT_COLS} FROM plants WHERE status = 'published' AND image <> '' ORDER BY random() LIMIT 8`);
   const photos = await all<{ src: string; slug: string; title: string }>(db, "SELECT coalesce(nullif(a.cover, ''), (SELECT src FROM photos p WHERE p.album_id = a.id ORDER BY sort LIMIT 1)) AS src, a.slug, a.title FROM albums a ORDER BY a.date DESC, a.id DESC LIMIT 6").then((r) => r.filter((x) => x.src));
   const visitImage = await s('visit_image');
+  // Auglýsingar: ein af handahófi í hverju plássi af þeim sem eru virkar í dag
+  const adRows = await all<Ad & { slot: string }>(db,
+    `SELECT slot, title, image, url FROM ads WHERE active = 'birt' AND image <> ''
+       AND (active_from IS NULL OR active_from = '' OR active_from <= ?) AND (active_to IS NULL OR active_to = '' OR active_to >= ?)
+     ORDER BY random()`, today(), today());
+  const ad = (slot: string) => adRows.find((a) => a.slot === slot);
   const ch = { address: await getSetting(db, 'contact_address', 'Heiðmörk 38, 810 Hveragerði'), phone: await s('contact_phone'), email: await getSetting(db, 'contact_email', 'flora@floragardyrkjustod.is') };
   const hoursFull = await getSetting(db, 'opening_hours', DEFAULT_HOURS);
 
@@ -120,6 +126,7 @@ app.get('/', async (c) => {
       )}
 
       <div class="home2-body">
+        {ad('forsida-hlid') && <aside class="ad-side" aria-label="Auglýsing"><div class="ad-side-in"><AdBanner ad={ad('forsida-hlid')!} /></div></aside>}
         {cats.length > 0 && (
           <section class="wrap h2-block">
             <div class="h2-head"><h2>Úrvalið</h2><a href="/plontur">Öll plöntuskráin</a></div>
@@ -137,6 +144,8 @@ app.get('/', async (c) => {
             </ul>
           </section>
         )}
+
+        {ad('forsida-midja') && <div class="wrap ad-row"><AdBanner ad={ad('forsida-midja')!} /></div>}
 
         {news.length > 0 && (
           <section class="wrap h2-block">
@@ -166,6 +175,8 @@ app.get('/', async (c) => {
           </div>
           {visitImage && <figure class="visit-img"><img src={visitImage} alt="Gróðurskáli Flóru" loading="lazy" /></figure>}
         </section>
+
+        {ad('forsida-nedri') && <div class="wrap ad-row"><AdBanner ad={ad('forsida-nedri')!} /></div>}
 
         {photos.length > 0 && (
           <section class="wrap h2-block">

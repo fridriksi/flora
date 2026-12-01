@@ -50,7 +50,7 @@ export const AdminLayout: FC<{ title: string; user: User | null; active?: string
                     <ul>
                       {link('/stjorn/sidur', 'Síður og valmynd', 'sidur')}
                       {link('/stjorn/stillingar', 'Forsíða og stillingar', 'stillingar')}
-                      {link('/stjorn/styrktaradilar', features.auglysingar ? 'Samstarfsaðilar og auglýsingar' : 'Samstarfsaðilar', ['styrktaradilar', 'auglysingar'])}
+                      {link('/stjorn/auglysingar', 'Auglýsingar', ['auglysingar', 'styrktaradilar'])}
                       {link('/stjorn/skrar', 'Myndir og skjöl', 'skrar')}
                       {user.role === 'admin' && link('/stjorn/notendur', 'Notendur', 'notendur')}
                       {master && link('/stjorn/master', 'Master', 'master')}

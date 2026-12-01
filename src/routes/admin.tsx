@@ -1512,14 +1512,16 @@ app.get('/:type', async (c) => {
   const qs = (extra: Record<string, string>) => '?' + new URLSearchParams({ ...(q ? { q } : {}), ...(status ? { stada: status } : {}), ...filterVals, ...extra });
   return page(c, t.label, t.key, (
     <>
-      {(t.key === 'styrktaradilar' || t.key === 'auglysingar') ? (
-        // Styrktaraðilar og auglýsingar: ein síða í vefumsjón með flipum; aðskilið á vefnum
+      {t.key === 'auglysingar' ? (
         <>
-          <div class="title-row"><h1>Styrktaraðilar og auglýsingar</h1><a class="btn" href={`/stjorn/${t.key}/nytt`}>{t.key === 'styrktaradilar' ? 'Skrá styrktaraðila' : 'Skrá auglýsingu'}</a></div>
-          {(await featureFlags(c.env.DB)).auglysingar && <nav class="subtabs"><a href="/stjorn/styrktaradilar" class={t.key === 'styrktaradilar' ? 'on' : ''}>Styrktaraðilar</a><a href="/stjorn/auglysingar" class={t.key === 'auglysingar' ? 'on' : ''}>Auglýsingar</a></nav>}
-          <p class="lead">{t.key === 'styrktaradilar'
-            ? 'Merki styrktar- og samstarfsaðila birtast neðst á öllum síðum vefsins, í þeirri röð sem hér er.'
-            : 'Auglýsingar birtast í auglýsingaplássum á forsíðunni. Veldu pláss og hladdu upp mynd í stærðinni sem plássið gefur upp.'}</p>
+          <div class="title-row"><h1>Auglýsingar</h1><a class="btn" href="/stjorn/auglysingar/nytt">Skrá auglýsingu</a></div>
+          <p class="lead">Auglýsingar birtast á forsíðunni: borðar þvert yfir síðuna og dálkur meðfram henni á breiðum skjám. Veldu pláss og hladdu upp mynd í stærðinni sem plássið gefur upp. Ef fleiri en ein auglýsing er í sama plássi birtist ein af handahófi.</p>
+        </>
+      ) : t.key === 'styrktaradilar' ? (
+        // Samstarfsaðilar (ekki í valmynd hjá Flóru): merki neðst á öllum síðum ef einhver eru skráð
+        <>
+          <div class="title-row"><h1>Samstarfsaðilar</h1><a class="btn" href="/stjorn/styrktaradilar/nytt">Skrá samstarfsaðila</a></div>
+          <p class="lead">Merki samstarfsaðila birtast neðst á öllum síðum vefsins, í þeirri röð sem hér er.</p>
         </>
       ) : (
         <div class="title-row"><h1>{t.label}</h1><a class="btn" href={`/stjorn/${t.key}/nytt`}>{isStaff(user) || t.clubManage ? `Skrá ${t.singular}` : `Senda inn ${t.singular}`}</a></div>

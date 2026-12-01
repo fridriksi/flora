@@ -20,7 +20,7 @@ export const FEATURES: Feature[] = [
   { key: 'vefverslun', label: 'Vefverslun', help: 'Sala á pottum, gjafabréfum og plöntum með sótt á staðinn.', default: false, paths: [], soon: true },
   { key: 'umsoknir', label: 'Umsóknir um styrki', help: 'Umsóknarform á vefnum, afgreiðsla umsókna og úthlutunartafla.', default: false, paths: ['/umsoknir'] },
   { key: 'adalfundir', label: 'Aðalfundir', help: 'Aðalfundir með fundargögnum undir Félagið.', default: false, paths: ['/heradsthing'] },
-  { key: 'auglysingar', label: 'Auglýsingar á forsíðu', help: 'Auglýsingapláss á forsíðu, stillt með styrktaraðilum.', default: false, paths: ['/auglysingar'] },
+  { key: 'auglysingar', label: 'Auglýsingar', help: 'Auglýsingaborðar og auglýsingadálkur á forsíðu, stillt undir Auglýsingar í vefumsjón.', default: true, paths: ['/auglysingar'] },
 ];
 
 export type Flags = Record<string, boolean>;
