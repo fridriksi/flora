@@ -170,7 +170,7 @@ export const contentTypes: ContentType[] = [
     fields: [
       { name: 'title', label: 'Heiti', type: 'text', required: true, wide: true },
       { name: 'date', label: 'Dagsetning', type: 'date', required: true },
-      { name: 'event_id', label: 'Tengt mót / viðburður', type: 'event' },
+      { name: 'event_id', label: 'Tengdur viðburður', type: 'event' },
       { name: 'cover', label: 'Forsíðumynd', type: 'image', help: 'Ef tómt er fyrsta myndin notuð.' },
       { name: 'description', label: 'Lýsing', type: 'richtext', wide: true },
     ],

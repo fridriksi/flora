@@ -544,7 +544,7 @@
     const club = clubs.find((c) => lower.includes(c.label.toLowerCase()))
       || clubs.find((c) => { const n = norm(c.label); return n.length > 3 && new RegExp('(umf\\.?|ungmennafélag\\w*|íþróttafélag\\w*|golfklúbb\\w*|hestamannafélag\\w*|félag\\w*)\\s+' + n.replace(/ /g, '\\s+') + '\\b', 'i').test(text); });
     f.club_id = club ? club.value : '';
-    f.organizer = label('mótshaldari|umsjón|skipuleggjandi|framkvæmd|haldari') || (club ? club.label : /\bHamar(s|i)?\b/i.test(text) ? 'Hamar' : '');
+    f.organizer = label('mótshaldari|umsjón|skipuleggjandi|framkvæmd|haldari') || (club ? club.label : '');
 
     // Lýsing: allur textinn sem málsgreinar, tenglar virkir
     f.description = text.trim().split(/\n\s*\n/).map((p) => '<p>' + escHtml(p.trim()).replace(/\n/g, '<br>')
@@ -559,7 +559,7 @@
     panel.className = 'ai-fill';
     panel.open = isNew;
     panel.innerHTML = '<summary>Lesa úr texta</summary>'
-      + '<p class="help">Límdu inn boðsbréf, tölvupóst eða frétt um mótið. Kerfið les dagsetningar, tíma, stað, skráningarfrest, tengla, íþróttagrein og félag úr textanum og fyllir út reitina hér fyrir neðan. Farðu yfir allt áður en þú vistar.</p>'
+      + '<p class="help">Límdu inn tölvupóst, auglýsingu eða frétt um viðburðinn eða námskeiðið. Kerfið les dagsetningar, tíma, stað, skráningarfrest og tengla úr textanum og fyllir út reitina hér fyrir neðan. Farðu yfir allt áður en þú vistar.</p>'
       + '<textarea rows="7" placeholder="Límdu textann hér…"></textarea>'
       + '<div class="ai-fill-row"><button type="button" class="btn">Fylla út reiti</button><span class="ai-fill-msg" role="status"></span></div>';
     evForm.prepend(panel);

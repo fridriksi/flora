@@ -587,14 +587,14 @@ app.get('/vidburdur/:id{[0-9]+}', async (c) => {
     : `${weekday(e.starts_at)} ${dateLong(e.starts_at)} ${timeOf(e.starts_at)}`;
   return render(c, e.title, (
     <article class="article">
-      <PageHead title={e.title} crumbs={[{ title: 'Leikir og viðburðir', path: '/vidburdir' }]} />
+      <PageHead title={e.title} crumbs={[await modulePage(c.env.DB, 'events', { title: 'Viðburðir', path: '/vidburdir' })]} />
       <div class="wrap article-body">
         <dl class="facts-list">
           <div><dt>Hvenær</dt><dd>{when}</dd></div>
           {e.location && <div><dt>Hvar</dt><dd>{e.location}</dd></div>}
           {e.sport && <div><dt>Íþróttagrein</dt><dd>{e.sport}</dd></div>}
           {e.age_groups && <div><dt>Aldursflokkar</dt><dd>{e.age_groups}</dd></div>}
-          {(e.organizer || e.club_name) && <div><dt>Mótshaldari</dt><dd>{e.organizer || e.club_name}</dd></div>}
+          {(e.organizer || e.club_name) && <div><dt>Umsjón</dt><dd>{e.organizer || e.club_name}</dd></div>}
           {e.reg_deadline && <div><dt>Skráningarfrestur</dt><dd>{dateLong(e.reg_deadline)}</dd></div>}
         </dl>
         {e.image && <figure class="lead-img"><img src={e.image} alt="" /></figure>}
@@ -663,8 +663,8 @@ const EventListing = ({ data, base }: { data: Awaited<ReturnType<typeof eventLis
   }
   return (
     <>
-      <form action={base} method="get" class="filter-row" role="search" aria-label="Leita að mótum og viðburðum" data-section-search>
-        <SectionSearchField term={data.term} placeholder="Heiti, íþróttagrein eða staður" />
+      <form action={base} method="get" class="filter-row" role="search" aria-label="Leita í viðburðum og námskeiðum" data-section-search>
+        <SectionSearchField term={data.term} placeholder="Heiti eða staður" />
         <FilterField id="event-period" label="Tímabil">
           <select id="event-period" name="lidid">
             <option value="">Framundan</option>
@@ -675,23 +675,23 @@ const EventListing = ({ data, base }: { data: Awaited<ReturnType<typeof eventLis
           <FilterField id="event-kind" label="Tegund">
             <select id="event-kind" name="tegund">
               <option value="">Allar tegundir</option>
-              <option value="mot" selected={data.kind === 'mot'}>Mót</option>
+              <option value="mot" selected={data.kind === 'mot'}>Námskeið</option>
               <option value="vidburdur" selected={data.kind === 'vidburdur'}>Viðburðir</option>
             </select>
           </FilterField>
         )}
-        <FilterField id="grein" label="Íþróttagrein">
+        {data.sports.length > 0 && <FilterField id="grein" label="Íþróttagrein">
           <select id="grein" name="grein" data-refresh-options>
             <option value="">Allar greinar</option>
             {data.sport && !data.sports.includes(data.sport) && <option value={data.sport} selected>{data.sport}</option>}
             {data.sports.map((s) => <option value={s} selected={s === data.sport}>{s}</option>)}
           </select>
-        </FilterField>
+        </FilterField>}
         <a class="ics-link" href="/dagatal.ics"><Icon name="calendar" />Bæta við dagatali</a>
         <button class="btn">Leita</button>
       </form>
       <div id="section-results" data-count={data.rows.length}>
-        {data.rows.length === 0 && <p class="muted">{data.term ? 'Engin mót eða viðburðir fundust.' : 'Ekkert skráð.'}</p>}
+        {data.rows.length === 0 && <p class="muted">{data.term ? 'Engir viðburðir eða námskeið fundust.' : 'Ekkert skráð.'}</p>}
         {[...groups].map(([month, list]) => (
           <section class="month-group">
             <h2>{month}</h2>
@@ -1289,7 +1289,7 @@ app.get('/*', async (c) => {
       moduleView = (
         <>
           <form action={base} method="get" class="filter-row" role="search" aria-label="Leita í myndasöfnum" data-section-search>
-            <SectionSearchField term={term} placeholder="T.d. heimaleikur, körfubolti eða Hveragerði" />
+            <SectionSearchField term={term} placeholder="T.d. rósir, gróðurskálinn eða vor" />
             <YearFilter id="ar" years={years} year={year} />
             <button class="btn">Leita</button>
           </form>
