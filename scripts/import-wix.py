@@ -503,7 +503,7 @@ add_page(7, 1, 'pottablom', 'Pottablóm', page_html('pottablom', re.compile(SKIP
 pk = [b for b in blocks('pottarogker', 'gallery')][0]
 add_page(8, None, 'pottar-og-ker', 'Pottar og ker', page_html('pottarogker') + gallery_html(dedupe(pk['items'])), '', 20)
 
-add_page(9, None, 'frettir', 'Fréttir og tilboð', '', 'news', 30)
+add_page(9, None, 'frettir', 'Fréttir', '', 'news', 5)
 add_page(10, 9, 'myndir', 'Myndir', '', 'albums', 10)
 
 rose_imgs = [b for b in blocks('grodursetning-og-umhirda', 'image')]
