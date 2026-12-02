@@ -136,6 +136,13 @@ app.get('/', async (c) => {
 
       <div class="home2-body">
         {ad('forsida-hlid') && <aside class="ad-side" aria-label="Auglýsing"><div class="ad-side-in"><AdBanner ad={ad('forsida-hlid')!} /></div></aside>}
+        {news.length > 0 && (
+          <section class="wrap h2-block">
+            <div class="h2-head"><h2>{newsPage.title}</h2><a href={newsPage.path}>Allar fréttir</a></div>
+            <div class="news-grid">{news.map((n) => <NewsCard n={n} />)}</div>
+          </section>
+        )}
+
         {cats.length > 0 && (
           <section class="wrap h2-block">
             <div class="h2-head"><h2>Úrvalið</h2><a href={plantsPage.path}>Öll plöntuskráin</a></div>
@@ -156,17 +163,11 @@ app.get('/', async (c) => {
 
         {ad('forsida-midja') && <div class="wrap ad-row"><AdBanner ad={ad('forsida-midja')!} /></div>}
 
-        {news.length > 0 && (
-          <section class="wrap h2-block">
-            <div class="h2-head"><h2>{newsPage.title}</h2><a href={newsPage.path}>Allar fréttir</a></div>
-            <div class="news-grid">{news.map((n) => <NewsCard n={n} />)}</div>
-          </section>
-        )}
 
         {featured.length > 0 && (
           <section class="h2-band">
             <div class="wrap h2-block">
-              <div class="h2-head"><h2>{inStock.length >= 4 ? 'Til núna' : 'Úr plöntuskránni'}</h2><a href={inStock.length >= 4 ? '/plontur?til=1' : '/plontur'}>Sjá fleiri plöntur</a></div>
+              <div class="h2-head"><h2>{inStock.length >= 4 ? 'Til núna' : 'Úr plöntuskránni'}</h2><a href={inStock.length >= 4 ? plantsPage.path + '?til=1' : plantsPage.path}>Sjá fleiri plöntur</a></div>
               <ul class="plant-grid">{featured.map((pl) => <PlantCard p={pl} />)}</ul>
             </div>
           </section>
