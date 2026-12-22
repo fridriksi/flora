@@ -16,7 +16,7 @@
     // Lén sem fá ritstjóraaðgang sjálfkrafa
     "STAFF_DOMAIN": "floragardyrkjustod.is",
     // Sendandi kerfispósts. Til bráðabirgða frá midasala.com (staðfest í Resend) þar til floragardyrkjustod.is er tengt
-    "EMAIL_FROM": "midi@midasala.com",
+    "EMAIL_FROM": "flora@hotsprings.is",
     "POSTMARK_STREAM": "outbound",
     "POSTMARK_BROADCAST_STREAM": "broadcast",
     // Aðeins í þróun (.dev.vars): innskráningartengill birtist á skjánum
