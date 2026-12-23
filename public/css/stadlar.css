@@ -40,6 +40,12 @@
   --place-swim: #8b5cf6;  --place-swim-bg: #f1ecfe;
   --place-other: #8a93a8; --place-other-bg: #f1f2f5;
   --wish: #c8264f;     /* hjarta á óskalista */
+  /* Útlit opna vefsins: hlýr kremlitaður grunnur (gróðurhús) */
+  --cream: #fbf7ef;    /* bakgrunnur vefsins */
+  --cream-2: #f3ebdc;  /* síðuhaus, fliparöð, efsta lína */
+  --sand: #e6d8bf;     /* línur og rammar á kremlit */
+  --on-orange: #4a2a00; /* texti á appelsínugulu */
+  --shadow-soft: 0 18px 40px -24px rgba(60, 30, 10, .35);
   --danger: #c00000; --danger-ink: #a40000; --danger-bg: #fdecec; --danger-line: #f5c2c2;
 
   /* Litir deilda (t.d. í skipulagi æfinga) */

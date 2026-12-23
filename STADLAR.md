@@ -1,6 +1,16 @@
-# Staðlar Hamars: útlit vefsins og vefumsjónarinnar
+# Staðlar Flóru: útlit vefsins og vefumsjónarinnar
 
-Vefurinn (hamarsport.is) og vefumsjónin (/stjorn) eiga að líta eins út og hegða sér eins.
+Vefurinn (floragardyrkjustod.is) og vefumsjónin (/stjorn) nota sömu einingar (hnappa, reiti, töflur, merki) og hegða sér eins.
+
+## Útlit opna vefsins („gróðurhús“)
+
+Opni vefurinn hefur eigið útlit sem er ólíkt vefjum Hamars og HSK. Það er aftast í `site.css` (kaflinn „Útlit Flóru“) og virkar aðeins innan `<body class="site">`:
+
+- **Grunnur:** kremlitur (`--cream`), síðuhaus og fliparöð í `--cream-2`, línur í `--sand`.
+- **Litir Flóru:** grænblár (`--blue`, `--blue-dark`), vínrauður (`--navy`) og appelsínugulur (`--green`). Texti á appelsínugulu er `--on-orange`.
+- **Letur:** Fraunces í fyrirsögnum, Figtree í texta. Engir hástafir í fyrirsögnum eða valmynd.
+- **Form:** bogar eins og gróðurskálinn í merkinu (`--arch`) á forsíðumynd, flokkum og myndum; hylki (`border-radius: 999px`) á hnöppum, flipum og tenglum í fyrirsögnum hluta; stór ávöl horn (`--radius-lg`) á spjöldum.
+- Vefumsjónin heldur sínu útliti (dökkgrænblá hliðarvalmynd) og fær ekki þessar reglur.
 Allar sameiginlegar reglur eru í **`public/css/stadlar.css`**. Sú skrá er hlaðin síðast á báðum stöðum, á eftir `site.css` og `admin.css`, svo hún ræður.
 
 Lifandi sýnishorn af öllum einingum er á `/stjorn/stadlar` (aðeins master).
@@ -15,19 +25,20 @@ Lifandi sýnishorn af öllum einingum er á `/stjorn/stadlar` (aðeins master).
 
 | Tákn | Gildi | Notkun |
 |---|---|---|
-| `--blue` | #3672d3 | Aðallitur: tenglar, hnappar, virkt val |
-| `--blue-2` | #2556a8 | Tengill þegar bendill fer yfir, fókushringur |
-| `--blue-dark` | #1d4589 | Hnappur þegar bendill fer yfir |
-| `--navy` / `--navy-2` | #12285c / #0c1d45 | Dökkir fletir: síðuhaus, valmynd vefumsjónar |
-| `--green` | #2bb829 | Áherslulína Hamars (undir haus, virkt atriði) |
-| `--ink` | #16203f | Meginmál og fyrirsagnir |
-| `--muted` | #5b6582 | Aukatexti, hjálpartexti |
-| `--line` | #e3e8f2 | Línur og rammar |
-| `--tint` | #f2f5fb | Ljós flötur, haus taflna |
-| `--bg` | #f6f8fc | Bakgrunnur vefumsjónar |
-| `--control-border` | #c9d2e6 | Rammi um reiti og fellilista |
+| `--blue` | #0d7a77 | Grænblár Flóru: tenglar, hnappar, virkt val |
+| `--blue-2` | #095f5c | Tengill þegar bendill fer yfir, fókushringur |
+| `--blue-dark` | #0a5654 | Dökkgrænblár: fyrirsagnir, borðar, fótur |
+| `--navy` / `--navy-2` | #7a1a3a / #5c1129 | Vínrauður Flóru (í vefumsjón dökkgrænblár #0a4846): fyrirsagnir hluta, spjöld |
+| `--green` | #f6a623 | Appelsínugulur Flóru (áherslur, línur, merki „Til núna“) |
+| `--ink` | #1c2422 | Meginmál og fyrirsagnir |
+| `--muted` | #5a6764 | Aukatexti, hjálpartexti |
+| `--line` | #e2ebe9 | Línur og rammar |
+| `--tint` | #e3f1ef | Ljós flötur, haus taflna |
+| `--bg` | #f5f8f7 | Bakgrunnur vefumsjónar |
+| `--control-border` | #cfdedb | Rammi um reiti og fellilista |
 | `--ok`, `--warn`, `--danger` (+ `-bg`, `-line`) | | Staða: birt / bíður / villa |
-| `--green-dark` | #24a022 | Grænn hnappur þegar bendill fer yfir |
+| `--green-dark` | #d98f12 | Dekkri appelsínugulur |
+| `--cream` / `--cream-2` / `--sand` | #fbf7ef / #f3ebdc / #e6d8bf | Opni vefurinn: grunnur, síðuhaus, línur |
 | `--blue-tint` | #e8eefc | Ljósblár flötur: valið atriði, dregið yfir |
 | `--on-dark` / `--on-dark-muted` | #e3ecfb / #b6cbef | Texti á bláum eða dökkum fleti (haus, fótur, valmynd vefumsjónar) |
 

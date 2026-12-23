@@ -1174,3 +1174,172 @@ details.record { scroll-margin-top: var(--anchor-top); }
 .tabs-arrow.next { right: 4px; }
 .section-tabs.more-left .tabs-arrow.prev, .section-tabs.more-right .tabs-arrow.next { display: grid; }
 @media (hover: none) { .tabs-arrow { display: none !important; } }
+
+/* ==========================================================================
+   Útlit Flóru: „gróðurhús“
+   Hlýr kremlitaður grunnur, Fraunces í fyrirsögnum og bogar eins og gróðurskálinn
+   í merkinu. Litir Flóru: grænblár (--blue), vínrauður (--navy) og appelsínugulur (--green).
+   ========================================================================== */
+.site { --display: "Fraunces", Georgia, "Times New Roman", serif; --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif; --radius-lg: 22px; --arch: 999px 999px 22px 22px; background: var(--cream); }
+.site :is(h1, h2, h3, h4) { font-family: var(--display); font-weight: 600; text-transform: none; letter-spacing: -.015em; font-optical-sizing: auto; }
+.site body, body.site { letter-spacing: 0; }
+
+/* Efsta lína */
+.site .topbar { background: var(--cream-2); color: var(--navy); font-size: .88rem; border-bottom: 1px solid var(--sand); }
+.site .topbar .icon { color: var(--navy); opacity: .8; }
+.site .topbar a, .site .topbar a:hover { color: var(--navy); }
+
+/* Haus: ljós, merkið í fullri stærð, valmynd í hylkjum */
+.site .site-header { background: var(--cream); border: 0; border-bottom: 1px solid var(--sand); box-shadow: none; position: sticky; top: 0; z-index: 40; }
+.site .site-header .header-inner { min-height: 88px; gap: 16px; }
+.site .brand { margin-right: 8px; flex: none; }
+.site .brand-logo { display: block; height: 62px; width: auto; }
+.site .main-nav > ul { gap: 2px; }
+.site .main-nav > ul > li > a { color: var(--ink); font: 600 1rem var(--body); text-transform: none; letter-spacing: 0; padding: 9px 14px; border: 0; border-radius: 999px; }
+.site .main-nav > ul > li > a:hover { background: var(--cream-2); color: var(--blue-dark); }
+.site .main-nav > ul > li > a.on { background: var(--tint); color: var(--blue-dark); }
+.site .main-nav li.has-sub > a::after { border-color: currentColor; opacity: .6; }
+.site .main-nav .sub { border: 0; border-radius: 18px; padding: 8px; background: var(--white); box-shadow: var(--shadow-soft), 0 0 0 1px var(--sand); }
+.site .main-nav .sub a { color: var(--ink); border-radius: 12px; font-weight: 500; }
+.site .main-nav .sub a:hover { background: var(--cream); color: var(--blue-dark); }
+.site .nav-search .filter-input { background: var(--white); border: 1px solid var(--sand); color: var(--ink); border-radius: 999px; }
+.site .nav-search .filter-input::placeholder { color: var(--muted); }
+.site .nav-search .icon, .site .wish-link .icon, .site .wish-mobile .icon { color: var(--navy); }
+.site .menu-toggle { color: var(--ink); border-color: var(--sand); background: var(--white); }
+.site .menu-toggle .icon { color: var(--ink); }
+@media (max-width: 1180px) {
+  .site .main-nav { background: var(--cream); border-bottom: 1px solid var(--sand); box-shadow: var(--shadow-soft); }
+  .site .main-nav > ul > li { border-bottom-color: var(--sand); }
+  .site .main-nav > ul > li > a, .site .main-nav > ul > li > a.on, .site .main-nav > ul > li > a:hover { background: none; border-radius: 0; padding: 12px 0; }
+  .site .main-nav > ul > li > a.on { color: var(--blue-dark); }
+  .site .main-nav .sub { box-shadow: none; background: transparent; padding: 0 0 8px 14px; }
+  .site .main-nav .sub a { color: var(--muted); }
+  .site .main-nav .sub a.on { color: var(--blue-dark); }
+  .site .sub-toggle, .site .sub-toggle .icon { color: var(--ink); }
+  .site .sub-toggle:hover, .site .sub-toggle:focus-visible { background: var(--cream-2); }
+}
+@media (max-width: 520px) { .site .brand-logo { height: 46px; } .site .site-header .header-inner { min-height: 68px; } }
+
+/* Tilkynning */
+.site .notice { background: var(--green); color: var(--on-orange); border: 0; }
+.site .notice a { color: inherit; }
+
+/* Forsíðumynd: texti til vinstri, mynd í boga til hægri */
+.fl-hero { padding-block: 56px 40px; overflow: hidden; }
+.fl-hero-in { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: 56px; align-items: center; }
+.fl-kicker { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 18px; color: var(--navy); font-weight: 600; font-size: .95rem; letter-spacing: .02em; }
+.fl-kicker::before { content: ""; width: 28px; height: 2px; background: var(--green); border-radius: 2px; }
+.fl-hero h1 { font-size: clamp(2.6rem, 6.2vw, 4.8rem); line-height: 1; color: var(--blue-dark); margin: 0 0 22px; font-weight: 600; }
+.fl-hero-lead { font-size: 1.12rem; line-height: 1.7; color: var(--ink); opacity: .85; margin: 0 0 30px; }
+.fl-hero-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px 22px; }
+.fl-hero-hours { display: inline-flex; align-items: center; gap: 8px; color: var(--navy); font-weight: 600; text-decoration: none; }
+.fl-hero-hours:hover { text-decoration: underline; text-underline-offset: 4px; }
+.fl-hero-hours .icon { margin: 0; color: var(--green-dark); }
+.fl-hero-img { position: relative; margin: 0; justify-self: end; width: min(100%, 520px); }
+.fl-hero-img::before { content: ""; position: absolute; width: 38%; aspect-ratio: 1; border-radius: 50%; background: var(--green); left: -14%; bottom: 8%; z-index: 0; }
+.fl-hero-img::after { content: ""; position: absolute; width: 13%; aspect-ratio: 1; border-radius: 50%; background: var(--navy); right: -4%; top: 6%; z-index: 0; }
+.fl-hero-img img { position: relative; z-index: 1; display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--arch); box-shadow: var(--shadow-soft); }
+@media (max-width: 860px) {
+  .fl-hero { padding-block: 32px 24px; }
+  .fl-hero-in { grid-template-columns: 1fr; gap: 32px; }
+  .fl-hero-img { justify-self: center; width: min(88%, 420px); }
+  .fl-hero-img img { aspect-ratio: 1; }
+}
+
+/* Hnappar á vefnum: hylki, án hástafa */
+.site .btn-hero { font: 600 1.02rem var(--body); text-transform: none; letter-spacing: 0; border-radius: 999px; padding: 14px 26px; }
+.site .btn-hero.solid { background: var(--blue); color: var(--white); }
+.site .btn-hero.solid:hover { background: var(--blue-dark); color: var(--white); }
+
+/* Fyrirsagnir hluta: stórt serif-letur, tengill í hylki */
+.site .h2-block { margin-top: 72px; }
+.site .h2-head { border: 0; padding: 0; margin-bottom: 28px; align-items: flex-end; }
+.site .h2-head h2 { display: block; font-size: clamp(1.9rem, 3.4vw, 2.6rem); color: var(--navy); line-height: 1.05; }
+.site .h2-head h2::before { content: none; }
+.site .h2-head a { font: 600 .95rem var(--body); text-transform: none; letter-spacing: 0; color: var(--blue-dark); padding: 9px 18px; border: 1px solid var(--sand); border-radius: 999px; background: var(--white); text-decoration: none; }
+.site .h2-head a:hover { background: var(--blue); border-color: var(--blue); color: var(--white); text-decoration: none; }
+
+/* Fréttaspjöld */
+.site .news-card .thumb { border-radius: var(--radius-lg); background: var(--cream-2); }
+.site .news-card time { color: var(--navy); font-weight: 600; font-size: .85rem; }
+.site .news-card h3 { font: 600 1.32rem/1.2 var(--display); letter-spacing: -.01em; color: var(--ink); }
+.site .news-card a:hover h3 { color: var(--blue-dark); }
+
+/* Úrvalið: flokkar í bogum */
+.site .cat-grid { grid-template-columns: repeat(auto-fill, minmax(min(100%, 170px), 1fr)); gap: 28px 22px; }
+.site .cat-grid a { background: none; box-shadow: none; border-radius: 0; overflow: visible; text-align: center; transform: none; }
+.site .cat-grid a:hover { box-shadow: none; transform: none; }
+.site .cat-img { aspect-ratio: 3 / 4; border-radius: var(--arch); background: var(--cream-2); box-shadow: 0 0 0 1px var(--sand); }
+.site .cat-img img { transition: transform .4s; }
+.site .cat-grid a:hover .cat-img img:not(.ph) { transform: scale(1.05); }
+.site .cat-grid strong { justify-content: center; padding: 14px 0 0; font: 600 1.22rem/1.2 var(--display); text-transform: none; letter-spacing: -.01em; color: var(--blue-dark); }
+.site .cat-grid strong .icon { display: none; }
+.site .cat-grid small { padding: 2px 0 0; }
+@media (max-width: 720px) { .site .cat-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 14px; } .site .cat-img { aspect-ratio: 3 / 4; } }
+
+/* Til núna: dökkgrænblár borði með ávölum hornum */
+.site .h2-band { background: var(--blue-dark); clip-path: none; margin: 80px auto 0; padding-block: 8px 56px; border-radius: 40px; width: min(100% - 32px, 1440px); }
+.site .h2-band .h2-head h2 { color: var(--white); }
+.site .h2-band .h2-head a { background: transparent; color: var(--white); border-color: var(--on-dark-muted); }
+.site .h2-band .h2-head a:hover { background: var(--white); color: var(--blue-dark); border-color: var(--white); }
+.site .plant-card a { border-radius: 18px; box-shadow: 0 0 0 1px var(--sand); }
+.site .h2-band .plant-card a { box-shadow: none; }
+.site .plant-card a:hover { box-shadow: var(--shadow-soft), 0 0 0 1px var(--sand); }
+.site .plant-txt strong { font: 600 1.12rem/1.2 var(--display); letter-spacing: -.01em; }
+.site .stock-tag { background: var(--green); color: var(--on-orange); }
+
+/* Komdu í heimsókn: vínrautt spjald */
+.site .visit { background: var(--navy); color: var(--on-dark); border-radius: 40px; padding: 56px clamp(24px, 5vw, 64px); gap: 48px; }
+.site .visit h2 { color: var(--white); font-size: clamp(2rem, 3.6vw, 2.8rem); }
+.site .visit-lead { color: var(--on-dark); opacity: .9; }
+.site .visit-facts div { border-top-color: color-mix(in srgb, var(--white) 18%, transparent); }
+.site .visit-facts dt { color: var(--white); }
+.site .visit-facts dt .icon { color: var(--green); }
+.site .visit a { color: var(--white); text-underline-offset: 3px; }
+.site .visit-img { border-radius: var(--arch); aspect-ratio: 4 / 5; }
+@media (max-width: 860px) { .site .visit { border-radius: 28px; padding: 32px 22px; } .site .visit-img { aspect-ratio: 4 / 3; border-radius: 160px 160px 18px 18px; } }
+
+/* Myndir */
+.site .h2-photos { gap: 12px; }
+.site .h2-photos a { border-radius: 18px; }
+.site .h2-photos a:nth-child(odd) { border-radius: 999px 999px 18px 18px; }
+
+/* Síðuhaus undirsíðna: kremlitaður, stór fyrirsögn með appelsínugulri línu */
+.site .page-head { background: var(--cream-2); border: 0; padding-block: 52px 44px; }
+.site .page-head h1 { color: var(--blue-dark); font-size: clamp(2.2rem, 5.4vw, 3.6rem); line-height: 1.02; }
+.site .page-head h1::after { content: ""; display: block; width: 56px; height: 4px; border-radius: 4px; background: var(--green); margin-top: 18px; }
+.site .page-head .lead, .site .page-head .crumbs, .site .page-head .crumbs a { color: var(--muted); }
+.site .page-head .page-kicker { background: var(--navy); color: var(--white); border-radius: 999px; }
+
+/* Kaflaflipar: hylki á kremlit */
+.site .section-tabs { background: var(--cream-2); border-bottom: 1px solid var(--sand); }
+.site .section-tabs ul { gap: 6px; padding-block: 10px 14px; }
+.site .section-tabs a { padding: 8px 16px; border: 1px solid var(--sand); border-radius: 999px; background: var(--cream); color: var(--ink); font-weight: 600; }
+.site .section-tabs a:hover { color: var(--blue-dark); background: var(--white); }
+.site .section-tabs a.on { background: var(--blue); border-color: var(--blue); color: var(--white); }
+.site .tabs-arrow { background: var(--white); border-color: var(--sand); }
+
+/* Fótur: dökkgrænblár með ávölum efri hornum */
+.site .site-footer { margin-top: 88px; }
+.site .social-band { background: transparent; border: 0; padding-block: 0 36px; }
+.site .social-title { font-family: var(--display); color: var(--navy); }
+.site .social-band a { background: var(--white); border-color: var(--sand); }
+.site .footer-main { background: var(--blue-dark); border-top: 0; border-radius: 48px 48px 0 0; padding-top: 56px; }
+.site .footer-h { font-family: var(--display); font-weight: 600; text-transform: none; letter-spacing: 0; font-size: 1.25rem; color: var(--white); }
+.site .footer-main .icon { color: var(--green); }
+@media (max-width: 720px) { .site .footer-main { border-radius: 28px 28px 0 0; } }
+
+/* Plöntusíða og listar: mýkri horn */
+.site .plant-hero-img img, .site .article-body img, .site .gallery a { border-radius: var(--radius-lg); }
+.site .brand img { filter: none; width: auto; }
+.site .fl-hero { padding-block: 40px 8px; }
+.site .h2-band .h2-block { margin-top: 48px; }
+@media (max-width: 720px) {
+  .site .h2-block { margin-top: 48px; }
+  .site .h2-band { width: calc(100% - 16px); border-radius: 28px; margin-top: 56px; padding-bottom: 32px; }
+  .site .visit { width: calc(100% - 16px); }
+}
+@media (max-width: 560px) {
+  .site .h2-head { flex-wrap: wrap; align-items: flex-start; gap: 12px; }
+  .site .h2-head a { padding: 7px 14px; font-size: .9rem; }
+}

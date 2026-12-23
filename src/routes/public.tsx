@@ -163,14 +163,22 @@ app.get('/', async (c) => {
   return render(c, 'Forsíða', (
     <div class="home2">
       {hero.title && (
-        <section class="h2-hero">
-          {hero.image && <img src={sized(hero.image, 1280)} srcset={srcset(hero.image, [640, 960, 1280, 1920])} sizes="100vw" alt="" />}
-          <div class="wrap h2-hero-txt">
-            <div>
+        <section class="fl-hero">
+          <div class="wrap fl-hero-in">
+            <div class="fl-hero-txt">
+              <p class="fl-kicker">Garðyrkjustöð í Hveragerði</p>
               <h1>{hero.title}</h1>
-              {hero.text && <p>{hero.text}</p>}
-              {hero.link && <a class="btn-hero solid" href={hero.link}>{hero.button || 'Nánar'}<Icon name="chevronRight" /></a>}
+              {hero.text && <p class="fl-hero-lead">{hero.text}</p>}
+              <div class="fl-hero-actions">
+                {hero.link && <a class="btn-hero solid" href={hero.link}>{hero.button || 'Nánar'}<Icon name="chevronRight" /></a>}
+                <a class="fl-hero-hours" href="#heimsokn"><Icon name="clock" />{await getSetting(db, 'opening_hours_short', 'Opið alla daga kl. 10–18')}</a>
+              </div>
             </div>
+            {hero.image && (
+              <figure class="fl-hero-img">
+                <img src={sized(hero.image, 960)} srcset={srcset(hero.image, [640, 960, 1280])} sizes="(max-width: 860px) 100vw, 50vw" alt="" />
+              </figure>
+            )}
           </div>
         </section>
       )}
@@ -214,7 +222,7 @@ app.get('/', async (c) => {
           </section>
         )}
 
-        <section class="wrap h2-block visit">
+        <section class="wrap h2-block visit" id="heimsokn">
           <div class="visit-txt">
             <h2>Komdu í heimsókn</h2>
             <p class="visit-lead">Gróðurskáli, útisvæði og ræktun í hjarta Hveragerðis. Starfsfólkið okkar aðstoðar þig við að velja réttu plönturnar.</p>

@@ -67,12 +67,12 @@ export const Layout: FC<{
         {image && <meta name="twitter:image" content={image} />}
         <link rel="icon" href="/img/favicon.png" type="image/png" />
         <link rel="preconnect" href="https://fonts.googleapis.com" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=EB+Garamond:wght@700&family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Figtree:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
         <link rel="stylesheet" href={asset('/css/site.css')} />
         <link rel="stylesheet" href={asset('/css/stadlar.css')} />
         <link rel="alternate" type="application/rss+xml" title="Fréttir Flóru" href="/rss.xml" />
       </head>
-      <body>
+      <body class="site">
         <a class="skip" href="#efni">Fara í efni</a>
         <div class="topbar">
           <div class="wrap topbar-inner">
@@ -85,9 +85,8 @@ export const Layout: FC<{
         </div>
         <header class="site-header">
           <div class="wrap header-inner">
-            <a class="brand" href="/">
-              <span class="brand-badge"><img src="/img/flora-takn.png" alt="" width="92" height="61" /></span>
-              <span class="brand-word">Flóra<small>Garðyrkjustöð</small></span>
+            <a class="brand" href="/" aria-label="Flóra garðyrkjustöð, forsíða">
+              <img class="brand-logo" src="/img/flora-merki-480.png" alt="Flóra garðyrkjustöð" width="240" height="81" />
             </a>
             <a href="/oskalisti" class="wish-mobile" title="Óskalistinn minn" aria-label="Óskalistinn minn"><Icon name="heart" /><b class="wish-count" data-wish-count hidden>0</b></a>
             <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="valmynd">
