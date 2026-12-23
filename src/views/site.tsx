@@ -181,7 +181,7 @@ export const Layout: FC<{
             <div class="wrap">
               <div class="footer-bottom">
                 <span>© {new Date().getUTCFullYear()} Flóra garðyrkjustöð</span>
-                <span class="footer-meta"><a href="/english">English</a><a href="/rss.xml">RSS</a><a href="/stjorn">Innskráning</a></span>
+                <span class="footer-meta"><a href="https://hotsprings.is" rel="noopener">Vefur: hotsprings.is</a><a href="/english">English</a><a href="/rss.xml">RSS</a><a href="/stjorn">Innskráning</a></span>
               </div>
             </div>
           </div>
