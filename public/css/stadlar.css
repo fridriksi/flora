@@ -1,0 +1,277 @@
+/* =====================================================================
+   Staðlar Flóru: sameiginlegt útlit vefsins og vefumsjónarinnar
+   ---------------------------------------------------------------------
+   Hlaðið SÍÐAST, bæði á vefnum (site.css) og í vefumsjón (admin.css),
+   svo reglurnar hér gilda alls staðar. Sjá STADLAR.md.
+   Breyttu litum, letri og stærðum HÉR, ekki í site.css eða admin.css.
+   ===================================================================== */
+
+:root {
+  /* Letur- og fyrirsagnastærðir eftir hlutverki */
+  --fs-body: 1rem; --fs-label: .92rem; --fs-small: .85rem; --fs-xs: .78rem;
+  --h-page: clamp(1.7rem, 4vw, 2.5rem); --h-section: 1.45rem;
+  /* Texti á dökkum/bláum fleti, daufari línur og skuggi á spjöldum */
+  --on-dark: #dcf0ee; --on-dark-muted: #a9d3cf;
+  --blue-line: #b5d6d3; --line-strong: #c9dad7;
+  --backdrop: rgb(8 40 38 / .5);
+  --shadow-pop: 0 12px 32px rgba(10, 72, 70, .18);
+  /* Litir */
+  --blue: #0d7a77;        /* aðallitur: tenglar, hnappar, virkt val */
+  --blue-2: #095f5c;      /* tengill þegar bendill fer yfir, fókushringur */
+  --blue-dark: #0a5654;   /* hnappur þegar bendill fer yfir */
+  --navy: #7a1a3a;        /* dökkir fletir: síðuhaus, valmynd vefumsjónar */
+  --navy-2: #5c1129;
+  --green: #f6a623;       /* áherslulína Flóru (gul) */
+  --green-dark: #d98f12;  /* grænn hnappur þegar bendill fer yfir */
+  --blue-tint: #e3f1ef;   /* ljósblár flötur: valið atriði, dregið yfir */
+  --ink: #1c2422;         /* meginmál */
+  --muted: #5a6764;       /* aukatexti */
+  --line: #e2ebe9;        /* línur og rammar */
+  --tint: #f2f7f6;        /* ljós flötur, haus taflna */
+  --bg: #f5f8f7;          /* bakgrunnur vefumsjónar */
+  --white: #ffffff;
+  --control-border: #cfdedb; /* rammi um reiti og fellilista */
+  --ok: #0a7a3e;     --ok-bg: #e6f5ec;     --ok-line: #b7e1c7;
+  --warn: #a15c00;   --warn-bg: #fff1d6;   --warn-line: #f0c36b;
+  /* Æfingastaðir í æfingatöflu: gervigras, íþróttahús, annað */
+  --place-grass: #2bb829; --place-grass-bg: #ecf8ea;
+  --place-hall: #3672d3;  --place-hall-bg: #eaf0fb;
+  --place-gym: #d9822b;   --place-gym-bg: #fdf1e3;
+  --place-swim: #8b5cf6;  --place-swim-bg: #f1ecfe;
+  --place-other: #8a93a8; --place-other-bg: #f1f2f5;
+  --wish: #c8264f;     /* hjarta á óskalista */
+  --danger: #c00000; --danger-ink: #a40000; --danger-bg: #fdecec; --danger-line: #f5c2c2;
+
+  /* Litir deilda (t.d. í skipulagi æfinga) */
+  --sport-badminton: #7c3aed; --sport-blak: #eab308; --sport-fimleikar: #c026d3; --sport-knattspyrna: #16a34a;
+  --sport-korfubolti: #ea580c; --sport-sund: #0284c7; --sport-lyftingar: #475569;
+
+  /* Letur */
+  --display: "Barlow Condensed", "Arial Narrow", "Helvetica Neue", Arial, sans-serif;
+  --body: "Barlow", "Segoe UI", system-ui, sans-serif;
+
+  /* Stærðir */
+  --radius: 10px;          /* spjöld, myndir, kassar */
+  --radius-control: 8px;   /* reitir og fellilistar */
+  --radius-pill: 999px;    /* hnappar, merki, flögur */
+  --radius-small: 4px;     /* smáatriði: smámyndir, lyklar (kbd), litlir táknhnappar */
+  --control-h: 44px;       /* hæð reita, fellilista og hnappa (snertiflötur) */
+  --control-h-small: 34px;
+  --filter-width: 12rem;   /* breidd fellilista í síuröð */
+  --gap: 12px;             /* bil milli reita í síuröð */
+  --wrap: 1180px;         /* hámarksbreidd efnis á vefnum, sama og haus; þrír dálkar í línu */
+}
+/* Vefumsjón: dökk teal valmynd (vefurinn notar vínrautt fyrir dökka fleti) */
+.admin { --navy: #0a4846; --navy-2: #073634; }
+
+/* Hnappar og reitir nota letur síðunnar, ekki sjálfgefið letur vafrans (Arial) */
+:where(button, input, select, textarea) { font-family: inherit; }
+
+/* ---------- Fyrirsagnir ---------- */
+h1, h2, h3, h4 { font-family: var(--display); font-weight: 700; line-height: 1.15; }
+/* Vefurinn notar hástafi í h1 og h2 (site.css); vefumsjónin ekki */
+:is(.admin, .login-box) :is(h1, h2, h3, h4) { text-transform: none; letter-spacing: -.01em; }
+
+/* ---------- Tenglar ---------- */
+a { color: var(--blue); }
+a:hover { color: var(--blue-2); }
+/* Tenglar inni í texta: dauf undirstrikun sem skerpist þegar bendill fer yfir */
+:is(.prose, .lead, .panel, .help, .muted) :is(p, li, td, dd) a,
+:is(.lead, .help) a { text-decoration-color: color-mix(in srgb, currentColor 35%, transparent); text-underline-offset: 3px; }
+:is(.prose, .lead, .panel, .help, .muted) :is(p, li, td, dd) a:hover,
+:is(.lead, .help) a:hover { text-decoration-color: currentColor; }
+:focus-visible { outline: 3px solid var(--blue-2); outline-offset: 2px; }
+
+/* ---------- Hnappar ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  min-height: var(--control-h); padding: 8px 20px;
+  background: var(--blue); color: var(--white); border: 2px solid var(--blue); border-radius: var(--radius-pill);
+  font: 700 .9rem/1.1 var(--display); text-transform: uppercase; letter-spacing: .03em;
+  text-decoration: none; white-space: nowrap; cursor: pointer;
+}
+.btn:hover { background: var(--blue-dark); border-color: var(--blue-dark); color: var(--white); }
+.btn.ghost { background: var(--white); color: var(--blue); border-color: var(--blue); }
+.btn.ghost:hover { background: var(--tint); color: var(--blue-dark); }
+.btn.danger { background: var(--white); color: var(--danger); border-color: var(--danger); }
+.btn.danger:hover { background: var(--danger); color: var(--white); }
+.btn.small { min-height: var(--control-h-small); padding: 4px 14px; font-size: .88rem; }
+.btn:disabled, .btn[disabled] { opacity: .5; cursor: not-allowed; }
+/* Vefumsjón: þéttari stjórntæki. Hnappar með venjulegum há- og lágstöfum í meginletri, ekki HÁSTÖFUM */
+.admin { --control-h: 40px; --control-h-small: 32px; }
+:is(.admin, .login-box) .btn { min-height: var(--control-h); padding: 6px 16px; font: 600 var(--fs-label)/1.1 var(--body); text-transform: none; letter-spacing: 0; }
+:is(.admin, .login-box) .btn.small { min-height: var(--control-h-small); padding: 4px 12px; font-size: var(--fs-small); }
+.btn.google { width: 100%; background: var(--white); color: var(--ink); border-color: var(--line); font-family: var(--body); text-transform: none; letter-spacing: 0; }
+
+/* ---------- Reitir og fellilistar ----------
+   Allir textareitir, fellilistar og textasvæði eru eins: sama hæð, rammi, horn og fókus. */
+:is(.field, .filter-field, .fb-field, .gf, .toolbar, .filter-row, .filter-bar, .login-box, .reject-form) :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="color"], [type="range"], [type="submit"], [type="button"]), select, textarea),
+.filter-input {
+  width: 100%; min-width: 0; min-height: var(--control-h);
+  padding: 8px 12px;
+  border: 1px solid var(--control-border); border-radius: var(--radius-control);
+  background-color: var(--white); color: var(--ink);
+  font: inherit; font-size: 1rem; line-height: 1.4;
+}
+/* Textabox stækka aðeins niður á við og aldrei út fyrir dálkinn sinn (líka utan .field) */
+textarea { resize: vertical; max-width: 100%; box-sizing: border-box; }
+:is(.field, .filter-field, .fb-field, .gf, .toolbar, .filter-row, .filter-bar) textarea { min-height: 7em; resize: vertical; }
+:is(.field, .filter-field, .fb-field, .gf, .toolbar, .filter-row, .filter-bar, .login-box, .reject-form) :is(input, select, textarea):focus,
+.filter-input:focus { border-color: var(--blue); outline: 3px solid color-mix(in srgb, var(--blue) 22%, transparent); outline-offset: 0; }
+:is(.field, .filter-field, .fb-field, .gf, .toolbar, .filter-row, .filter-bar) :is(input, textarea)::placeholder,
+.filter-input::placeholder { color: var(--muted); opacity: 1; }
+/* Fellilistar: sama ör alls staðar */
+:is(.field, .filter-field, .fb-field, .gf, .toolbar, .filter-row, .filter-bar) select:not([multiple]) {
+  appearance: none; -webkit-appearance: none; padding-right: 38px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233672d3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; background-size: 16px;
+}
+/* Dagsetningar- og tímareitir: Safari á iPhone gefur þeim fasta lágmarksbreidd og miðjar textann, svo þeir fara út
+   fyrir dálkinn. Án sjálfgefins útlits fylgja þeir breidd dálksins og textinn er vinstrijafnaður eins og í öðrum reitum. */
+input:is([type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]) { max-width: 100%; min-width: 0; box-sizing: border-box; }
+@supports (-webkit-touch-callout: none) {
+  input:is([type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"]) { -webkit-appearance: none; appearance: none; display: block; text-align: left; }
+  input:is([type="date"], [type="datetime-local"], [type="time"], [type="month"], [type="week"])::-webkit-date-and-time-value { text-align: left; }
+}
+/* Dagsetning á íslensku ofan á dagsetningarreit í síma (admin.js): texti vafrans er falinn, reiturinn sjálfur tekur við snertingu */
+.date-is { position: relative; display: inline-block; max-width: 100%; }
+:is(.field, .filter-field, .fb-field, .gf) .date-is { display: block; }
+.date-is.has-value > input { color: transparent; }
+.date-is.has-value > input::-webkit-datetime-edit { opacity: 0; }
+.date-is-label { position: absolute; left: 13px; top: 50%; transform: translateY(-50%); pointer-events: none; color: var(--ink); font-size: 1rem; white-space: nowrap; }
+.tbl .date-is-label { left: 11px; font-size: .92rem; }
+/* Reitir og fellilistar inni í töflum (.tbl): sama útlit en lægri, eins og .btn.small */
+.tbl :is(input:not([type="checkbox"], [type="radio"], [type="file"], [type="hidden"], [type="submit"], [type="button"]), select) {
+  min-height: var(--control-h-small); padding: 4px 10px; max-width: 100%;
+  border: 1px solid var(--control-border); border-radius: var(--radius-control);
+  background-color: var(--white); color: var(--ink); font: inherit; font-size: .92rem;
+}
+.tbl :is(input, select):focus { border-color: var(--blue); outline: 3px solid color-mix(in srgb, var(--blue) 22%, transparent); outline-offset: 0; }
+.tbl select:not([multiple]) {
+  appearance: none; -webkit-appearance: none; padding-right: 30px; cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%233672d3' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 8px center; background-size: 14px;
+}
+:is(.field, .filter-field, .fb-field, .gf) input[type="file"] { padding: 8px; background: var(--tint); border: 1px dashed var(--control-border); border-radius: var(--radius-control); width: 100%; font: inherit; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--blue); width: 1.1em; height: 1.1em; vertical-align: -.15em; }
+/* Merkingar */
+:is(.field, .filter-field, .fb-field, .gf) > label { font-weight: 600; font-size: .92rem; }
+
+/* ---------- Síuröð (leit + fellilistar fyrir ofan lista) ----------
+   Eins á vefnum (.filter-row) og í vefumsjón (.filter-bar): merking fyrir ofan reit,
+   fellilistar jafnbreiðir, leitarreitur breiðari. */
+.filter-row, .filter-bar { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--gap); margin: 0 0 20px; min-width: 0; }
+:is(.filter-row, .filter-bar) > :is(.filter-field, .fb-field) { display: grid; gap: 4px; min-width: 0; flex: 0 1 var(--filter-width); }
+:is(.filter-row, .filter-bar) > :is(.filter-field, .fb-field):has(input[type="search"]) { flex: 1 1 22rem; max-width: 34rem; }
+:is(.filter-row, .filter-bar) select { min-width: 0; }
+/* Verkfærastika án merkinga (t.d. leit í lista í vefumsjón): reitir taka ekki alla breiddina */
+.toolbar:not(.filter-bar) > :is(input, select) { width: auto; flex: 0 1 auto; }
+.toolbar:not(.filter-bar) > input[type="search"] { flex: 1 1 260px; max-width: 34rem; }
+:is(.filter-row, .filter-bar) .btn { min-height: var(--control-h); }
+@media (max-width: 480px) { :is(.filter-row, .filter-bar) > :is(.filter-field, .fb-field) { flex-basis: 100%; } }
+
+/* ---------- Dálkar í formum ---------- */
+.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 22px; }
+.form-grid > .wide, .form-grid > .form-actions { grid-column: 1 / -1; }
+.field { display: grid; gap: 5px; align-content: start; min-width: 0; }
+.form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+@media (max-width: 700px) { .form-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Texti aðeins fyrir skjálesara (t.d. merking reits í töflu) */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* ---------- Töflur ---------- */
+:is(.tbl, .list-table, .prose table) { width: 100%; border-collapse: collapse; font-size: .95rem; }
+:is(.tbl, .list-table, .prose table) th { text-align: left; background: var(--tint); color: var(--ink); font: 700 .88rem var(--body); padding: 10px 12px; vertical-align: bottom; }
+:is(.tbl, .list-table, .prose table) td { padding: 10px 12px; border-top: 1px solid var(--line); vertical-align: top; }
+:is(.tbl, .list-table, .prose table) :is(td, th).num, .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+:is(.tbl, .list-table, .prose table) :is(td, th).num { text-align: right; }
+.tbl, .list-table { border: 1px solid var(--line); background: var(--white); }
+
+/* ---------- Merki og flögur ---------- */
+.pill, .kind-tag { display: inline-block; padding: 3px 10px; border-radius: var(--radius-pill); font: 700 .78rem/1.3 var(--body); background: var(--tint); color: var(--muted); }
+.pill.published { background: var(--ok-bg); color: var(--ok); }
+.pill.pending, .pill.draft { background: var(--warn-bg); color: var(--warn); }
+.pill.rejected { background: var(--danger-bg); color: var(--danger-ink); }
+.kind-tag.mot { background: var(--blue); color: var(--white); }
+/* Íþróttagrein: heiti greinarinnar í hring með lit hennar og litaður punktur. Litur í --sport-c (sjálfgefið blár).
+   Textinn er alltaf dökkur svo hann sé læsilegur á öllum greinalitum. */
+[data-sport] { --sport-c: var(--blue); }
+[data-sport="badminton"] { --sport-c: var(--sport-badminton); } [data-sport="blak"] { --sport-c: var(--sport-blak); }
+[data-sport="fimleikar"] { --sport-c: var(--sport-fimleikar); } [data-sport="knattspyrna"] { --sport-c: var(--sport-knattspyrna); }
+[data-sport="korfubolti"] { --sport-c: var(--sport-korfubolti); } [data-sport="sund"] { --sport-c: var(--sport-sund); }
+[data-sport="lyftingar"] { --sport-c: var(--sport-lyftingar); }
+.sport-tag { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px 2px 8px; border-radius: var(--radius-pill); font: 700 .78rem/1.3 var(--body);
+  color: var(--ink); background: var(--white); box-shadow: inset 0 0 0 1.5px var(--sport-c); }
+.sport-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--sport-c); flex: none; }
+/* Úrslit leiks: stigin í dökkum reit */
+.score { display: inline-block; min-width: 3.2em; padding: 4px 10px; border-radius: var(--radius-small); background: var(--navy); color: var(--white);
+  font: 800 1rem/1.2 var(--display); text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chip { border-radius: var(--radius-pill); }
+
+/* ---------- Skilaboð ---------- */
+.flash, .form-ok, .form-error { padding: 12px 16px; border-radius: var(--radius-control); font-weight: 600; margin-bottom: 18px; }
+.flash.ok, .form-ok { background: var(--ok-bg); color: var(--ok); border: 1px solid var(--ok-line); }
+.flash.err, .form-error { background: var(--danger-bg); color: var(--danger-ink); border: 1px solid var(--danger-line); }
+.flash.warn { background: var(--warn-bg); color: var(--warn); border: 1px solid var(--warn); }
+
+/* ---------- Spjöld ---------- */
+.panel { border-radius: var(--radius); }
+
+/* ---------- Hjálpartexti og aukatexti ---------- */
+.help { color: var(--muted); font-size: .85rem; }
+.muted { color: var(--muted); }
+
+/* ---------- Sýnisíða staðla (/stjorn/stadlar) ---------- */
+.std-swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; margin: 0 0 8px; padding: 0; list-style: none; }
+.std-swatches li { border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; background: var(--white); font-size: .85rem; }
+.std-swatches i { display: block; height: 56px; }
+.std-swatches span { display: block; padding: 8px 10px; }
+.std-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin: 10px 0; }
+
+/* ---------- Neðst á efnissíðum: deilihnappar og til baka ---------- */
+/* Röð neðst: aðgerðir (.btn-row), svo deilihnappar (.share-bar), svo til baka (.back-link) */
+.share-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 32px 0 20px; padding-top: 20px; border-top: 1px solid var(--line); }
+.share-label { font-weight: 600; color: var(--muted); margin-right: 4px; }
+/* Deilihnappar eru ávalar flögur með gráum ramma, svo þær greinist frá aðgerðahnöppum (.btn) */
+.share-btn { display: inline-flex; align-items: center; gap: 8px; min-height: 36px; padding: 4px 16px 4px 12px; border: 1px solid var(--control-border); border-radius: var(--radius-pill); background: var(--white); color: var(--ink); font: 600 .9rem var(--body); text-decoration: none; cursor: pointer; }
+.share-btn .icon { width: 18px; height: 18px; margin: 0; color: var(--blue); }
+.share-btn:hover { border-color: var(--blue); background: var(--tint); color: var(--ink); }
+.share-btn.fb .icon { color: var(--white); background: var(--blue); border-radius: 50%; padding: 2px; }
+.back-row { margin-top: 24px; }
+/* Til baka á yfirlit: texti með ör í hring, hvorki rammi né fylling eins og á hnöppum */
+.back-link { display: inline-flex; align-items: center; gap: 12px; min-height: 40px; color: var(--blue); font: 700 1rem var(--body); text-decoration: none; }
+.back-link .icon { width: 32px; height: 32px; padding: 8px; margin: 0; border-radius: 50%; background: var(--tint); transition: background .15s, color .15s; }
+.back-link:hover { text-decoration: underline; }
+.back-link:hover .icon { background: var(--blue); color: var(--white); }
+/* Tegund síðu fyrir ofan heiti (Frétt, Viðburður, Úrslit …) */
+.page-head .page-kicker { font-size: .85rem; padding: 4px 12px; margin: 0 0 12px; background: rgba(255, 255, 255, .14); color: var(--white); }
+.rss-about { background: var(--tint); border-radius: var(--radius); padding: 16px 20px; margin-bottom: 24px; }
+.rss-list { padding-left: 1.1em; } .rss-list li { margin: 6px 0; }
+
+/* ---------- Sími og netfang (Phone/Email í src/views/site.tsx) ---------- */
+.contact-link { display: inline-flex; align-items: center; gap: 8px; color: var(--blue); font-weight: 600; text-decoration: none; overflow-wrap: break-word; min-width: 0; }
+.contact-link:hover { text-decoration: underline; }
+.contact-link .icon { width: 16px; height: 16px; flex: none; margin: 0; }
+
+/* Myndaskoðari: myndir opnast í glugga með örvum á milli mynda (vefur og vefumsjón) */
+.lightbox { position: fixed; inset: 0; background: rgba(4, 24, 23, .94); z-index: 1000; display: grid; grid-template-rows: 1fr auto; place-items: center; padding: 20px; }
+.lightbox img { max-width: 100%; max-height: 84vh; object-fit: contain; }
+.lightbox p { color: var(--white); margin: 10px 0 0; text-align: center; }
+.lightbox button { position: absolute; background: var(--white); color: var(--ink); border: 0; width: 48px; height: 48px; border-radius: 50%; cursor: pointer; display: grid; place-items: center; }
+.lightbox button .icon { margin: 0; width: 24px; height: 24px; }
+.lightbox .lb-close { top: 16px; right: 16px; }
+.lightbox .lb-prev { left: 16px; top: 50%; }
+.lightbox .lb-next { right: 16px; top: 50%; }
+.lightbox .lb-count { position: absolute; top: 28px; left: 24px; color: var(--white); font-size: var(--fs-small); opacity: .85; }
+.zoomable, img.zoomable { cursor: zoom-in; }
+img.zoomable:focus-visible, a.zoomable:focus-visible { outline: 3px solid var(--blue); outline-offset: 3px; }
+body.lb-open { overflow: hidden; }
+.lightbox img { background: var(--white); }
+
+/* Tillögulisti við textareit (input með list="…"), í stað innbyggða lista vafrans. Sama útlit og fellivalmyndir. */
+.combo-list { position: fixed; z-index: 90; margin: 0; padding: 6px; list-style: none; max-width: min(420px, calc(100vw - 16px)); overflow-y: auto; background: var(--white); border: 1px solid var(--line); border-radius: var(--radius-control); box-shadow: var(--shadow-pop); font: inherit; }
+.combo-list[hidden] { display: none; }
+.combo-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 8px 10px; border-radius: var(--radius-small); color: var(--ink); cursor: pointer; white-space: nowrap; }
+.combo-list li small { color: var(--muted); font-size: var(--fs-xs); overflow: hidden; text-overflow: ellipsis; }
+.combo-list li.on { background: var(--tint); color: var(--blue); }

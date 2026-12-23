@@ -23,6 +23,10 @@ function walk(dir) {
 walk('public');
 const [grantAwardsClient] = buildSync({ entryPoints: ['src/grant-awards-client.mjs'], format: 'esm', platform: 'browser', bundle: true, write: false, minify: true, target: 'es2022' }).outputFiles;
 addAsset('/js/grant-awards.js', TYPES['.js'], Buffer.from(grantAwardsClient.contents));
+const [skipulagClient] = buildSync({ entryPoints: ['src/skipulag-client.ts'], format: 'esm', platform: 'browser', bundle: true, write: false, minify: true, target: 'es2022' }).outputFiles;
+addAsset('/js/skipulag.js', TYPES['.js'], Buffer.from(skipulagClient.contents));
+const [emailBuilderClient] = buildSync({ entryPoints: ['src/email-builder-client.ts'], format: 'esm', platform: 'browser', bundle: true, write: false, minify: true, target: 'es2022' }).outputFiles;
+addAsset('/js/email-builder.js', TYPES['.js'], Buffer.from(emailBuilderClient.contents));
 writeFileSync('src/static-files.ts',
   '// Sjálfvirkt búið til af scripts/build-static.mjs. Ekki breyta handvirkt.\n' +
   `export const FILES: Record<string, { type: string; b64: string; v: string }> = ${JSON.stringify(out)};\n`);

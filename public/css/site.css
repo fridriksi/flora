@@ -920,3 +920,257 @@ h1, h2 { text-transform: uppercase; }
   .wish-mobile + .menu-toggle { margin-left: 4px; }
   .main-nav .wish-li { display: none; }
 }
+
+/* ==========================================================================
+   Viðbætur úr nýjustu útgáfu vefkerfisins (Hamar/HSK): stjórnendaborði, flokkasíur í leit,
+   skjalagluggi, forskoðun, póstlistaskráning, skjalalistar, opnunartímatöflur o.fl.
+   ========================================================================== */
+:root { --anchor-top: 150px; }
+@media (max-width: 520px) { :root { --anchor-top: 120px; } }
+/* Breiðar töflur í texta skrunast lárétt í síma í stað þess að ýta síðunni út fyrir skjáinn */
+@media (max-width: 720px) { .prose table:not(.hours) { display: block; overflow-x: auto; } }
+
+.skip { position: absolute; left: -999px; top: 0; background: var(--blue); color: var(--white); padding: 8px 14px; z-index: 50; }
+
+.ev-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+
+.ev-tags .kind-tag { margin-bottom: 0; }
+
+.article-body { max-width: var(--wrap); padding-block: 28px 48px; }
+
+.meta { color: var(--muted); font-size: .9rem; margin: 0 0 18px; }
+
+.meta.article-author { margin: 24px 0 18px; }
+
+/* Spjöld í texta úr ritli (.cards > .card), t.d. sjóðir á Styrkir og umsóknir */
+.prose .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin: 1em 0 1.5em; }
+
+.prose .card { display: flex; flex-direction: column; gap: 6px; padding: 18px 20px; background: var(--white); border: 1px solid var(--line); border-top: 3px solid var(--green); border-radius: var(--radius); }
+
+.prose .card h3 { margin: 0; font-size: 1.1rem; }
+
+.prose .card p, .prose .card ul { margin: 0; }
+
+.prose .card ul { padding-left: 1.1em; }
+
+.prose .card-stat { font: 700 1.6rem/1.1 var(--display); color: var(--blue); }
+
+.prose .card-stat span { margin-left: 6px; font: 600 .85rem var(--body); color: var(--muted); }
+
+.prose .card-note { margin-top: auto !important; padding-top: 8px; color: var(--muted); font-size: .9rem; }
+
+.prose tr:nth-child(even) td { background: var(--bg); }
+
+/* Skjalalisti í texta (fileLists í views/site.tsx): skjalatákn, heiti og skráargerð í stað örvar */
+.prose ul.file-list a { justify-content: flex-start; gap: 12px; }
+
+.prose ul.file-list a::after { content: none; }
+
+.prose ul.file-list a .icon { flex: none; width: 20px; height: 20px; color: var(--blue); }
+
+.prose ul.file-list .file-name { flex: 1; min-width: 0; }
+
+.prose ul.file-list .file-type { flex: none; color: var(--muted); font-size: var(--fs-small); font-weight: 600; }
+
+/* Síuröð, reitir og fellilistar: sjá stadlar.css */
+.filter-row .ics-link { display: inline-flex; align-items: center; min-height: var(--control-h); }
+
+.btn:not(.ghost) .icon { color: var(--white); }
+
+/* Myndaskoðarinn (.lightbox) er í stadlar.css: sami gluggi á vefnum og í vefumsjón */
+
+.search-hits { list-style: none; padding: 0; margin: 0; }
+
+/* Höfundur vefsins: lítill og hógvær, undir Innskráningu */
+.footer-credit { flex-basis: 100%; text-align: right; font-size: .75rem; margin-top: -6px; }
+
+.footer-credit a { color: var(--on-dark-muted); opacity: .75; text-decoration: none; }
+
+.footer-credit a:hover { opacity: 1; text-decoration: underline; }
+
+@media (max-width: 600px) { .footer-credit { text-align: left; margin-top: 0; } }
+
+/* Póstlistaskráning á forsíðu: texti til vinstri, reitir og hnappur til hægri */
+.signup-band { padding-top: 48px; }
+
+.signup { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: 24px 40px; align-items: end; background: var(--tint); border: 1px solid var(--line); border-top: 3px solid var(--blue); border-radius: var(--radius); padding: 28px 32px; }
+
+.signup-text h2 { margin: 0 0 8px; font-size: 1.45rem; }
+
+.signup-text p { margin: 0; color: var(--muted); }
+
+.signup-form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 12px 14px; align-items: end; }
+
+.signup-form > .flash { grid-column: 1 / -1; margin: 0; }
+
+.signup-form label { font-weight: 600; }
+
+.signup-form input { background: var(--white); }
+
+.page-head + .signup-band { padding-top: 32px; }
+
+@media (max-width: 900px) { .signup { grid-template-columns: minmax(0, 1fr); } }
+
+@media (max-width: 560px) {
+  .signup { padding: 22px 18px; }
+  .signup-form { grid-template-columns: minmax(0, 1fr); }
+  .signup-form .btn { width: 100%; }
+}
+
+/* Undirsíður á einni síðu */
+.toc { margin-bottom: 28px; }
+
+.merged { scroll-margin-top: var(--anchor-top); padding-top: 8px; margin-bottom: 36px; }
+
+details.record { scroll-margin-top: var(--anchor-top); }
+
+/* Felligluggar (Saga, eldri þing) */
+.accordion { border-top: 1px solid var(--line); margin-top: 8px; }
+
+.acc { border-bottom: 1px solid var(--line); scroll-margin-top: var(--anchor-top); }
+
+.acc-group { margin-bottom: 28px; }
+
+.cat-intro { margin: 8px 0 24px; padding: 18px 20px; background: var(--tint); border-radius: var(--radius); }
+
+/* Flokkasíur á leitarsíðu */
+.chip-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 14px; }
+
+.chip { padding: 5px 12px; border: 1px solid var(--line); border-radius: var(--radius-pill); text-decoration: none; font-size: .92rem; color: var(--ink); background: var(--white); }
+
+.chip:hover { border-color: var(--blue); color: var(--blue); }
+
+.chip.on { background: var(--blue); border-color: var(--blue); color: var(--white); }
+
+.chip .n { opacity: .7; font-size: .85em; margin-inline-start: 4px; }
+
+/* Stjórnendaborði: efst á vefnum þegar notandi er innskráður í vefumsjón */
+.admin-bar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; background: var(--navy-2); color: var(--on-dark); font: 500 var(--fs-label)/1.2 var(--body); position: relative; z-index: 30; }
+
+.admin-bar a, .admin-bar summary, .admin-bar button { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 12px; color: inherit; text-decoration: none; background: none; border: 0; font: inherit; cursor: pointer; }
+
+.admin-bar a:hover, .admin-bar summary:hover, .admin-bar button:hover, .admin-bar details[open] summary { background: var(--navy); color: var(--white); }
+
+.admin-bar a:focus-visible, .admin-bar summary:focus-visible, .admin-bar button:focus-visible { outline: 2px solid var(--blue-line); outline-offset: -2px; }
+
+.admin-bar svg { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.admin-bar-l, .admin-bar-r { display: flex; align-items: center; min-width: 0; }
+
+.admin-bar-edit { font-weight: 700; color: var(--white) !important; }
+
+.admin-bar-new { position: relative; }
+
+.admin-bar-new summary { list-style: none; }
+
+.admin-bar-new summary::-webkit-details-marker { display: none; }
+
+.admin-bar-menu { position: absolute; left: 0; top: 100%; min-width: 190px; background: var(--navy); padding: 4px 0; box-shadow: var(--shadow-pop); }
+
+.admin-bar-menu a { display: flex; height: 36px; padding: 0 16px; }
+
+.admin-bar-menu a:hover { background: var(--blue-dark); }
+
+.admin-bar-user { color: var(--on-dark-muted); padding: 0 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.admin-bar form { margin: 0; }
+
+@media (max-width: 720px) {
+  .admin-bar { padding: 0 4px; gap: 0; }
+  .admin-bar-user { display: none; }
+  .admin-bar-l a:first-child span { display: none; }
+}
+
+@media print { .admin-bar { display: none; } }
+
+/* Skjal opnað í glugga (fundargerðir) og á eigin síðu */
+.doc-dialog { width: min(860px, calc(100vw - 32px)); max-height: calc(100vh - 48px); padding: 0; border: 1px solid var(--line); border-radius: var(--radius); background: var(--white); color: var(--ink); box-shadow: var(--shadow-pop); }
+
+.doc-dialog[open] { display: flex; flex-direction: column; }
+
+.doc-dialog::backdrop { background: var(--backdrop); }
+
+.doc-dialog-head { display: flex; align-items: center; gap: 8px; padding: 12px 16px 12px 24px; border-bottom: 1px solid var(--line); }
+
+.doc-dialog-head h2 { flex: 1; margin: 0; font-size: var(--fs-body); font-family: var(--display); line-height: 1.3; }
+
+.doc-dialog-body { overflow: auto; padding: 20px 24px 24px; outline: none; }
+
+.doc-pdf { display: block; width: 100%; height: 75vh; border: 0; }
+
+.doc-view { line-height: 1.6; }
+
+.doc-view table { border-collapse: collapse; margin: 12px 0; }
+
+.doc-view td, .doc-view th { border: 1px solid var(--line); padding: 4px 8px; vertical-align: top; }
+
+.doc-view p { margin: 0 0 8px; }
+
+.doc-actions { margin-top: 24px; }
+
+@media (max-width: 720px) {
+  .doc-dialog { width: 100%; max-width: 100%; height: 100%; max-height: 100%; margin: 0; inset: 0; border-radius: 0; border: 0; box-sizing: border-box; }
+  .doc-dialog-head { padding: 8px 8px 8px 16px; }
+  .doc-dialog-head [data-doc-dialog-page] { display: none; }
+  .doc-dialog-body { padding: 16px; }
+  .doc-dialog-head .btn { min-height: 40px; min-width: 40px; }
+}
+
+/* Opnunartímar (t.d. Laugasport): tafla með tímabilum í línum */
+.prose table.hours { border: 1px solid var(--line); border-radius: var(--radius); border-collapse: separate; border-spacing: 0; overflow: hidden; }
+
+.prose table.hours thead th { background: var(--navy); color: var(--white); font-size: var(--fs-small); font-weight: 700; border-bottom: 0; }
+
+.prose table.hours th[scope="row"] { font-weight: 700; color: var(--ink); }
+
+.prose table.hours td { font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: 600; color: var(--ink); }
+
+.prose table.hours tbody tr:nth-child(even) { background: var(--bg); }
+
+.prose table.hours tbody tr:last-child > * { border-bottom: 0; }
+
+.prose table.hours th, .prose table.hours td { padding: 12px 14px; }
+
+.hours-dates { display: block; font-weight: 400; font-size: var(--fs-small); color: var(--muted); }
+
+@media (max-width: 520px) { .prose table.hours td { white-space: normal; } }
+
+/* Ár-listi í texta (viðurkenningar o.fl.): sömu dálkabreiddir í öllum töflum síðunnar og ekkert lárétt skrun í síma */
+.prose table.arlisti { table-layout: fixed; }
+
+/* Forskoðun úr vefumsjón: borði fyrir ofan efnið, neðan við merkið sem skagar niður úr hausnum */
+.preview-note { padding-block: 52px 16px; }
+
+.preview-note .flash { margin-bottom: 0; }
+
+.gf > .btn { justify-self: start; }
+
+/* Undirvalmyndir fellanlegar í síma: örin opnar, hlutinn sem þú ert í er opinn */
+.sub-toggle { display: none; }
+@media (max-width: 1180px) {
+  .main-nav > ul > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; border-bottom: 1px solid rgba(255, 255, 255, .15); }
+  .main-nav > ul > li > a { border-bottom: 0; }
+  .main-nav > ul > li.search-li { display: block; border-bottom: 0; }
+  .sub-toggle { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--radius); background: none; color: var(--white); cursor: pointer; padding: 0; }
+  .sub-toggle:hover, .sub-toggle:focus-visible { background: rgba(255, 255, 255, .12); }
+  .sub-toggle .icon { margin: 0; color: var(--white); stroke: currentColor; transition: transform .2s; }
+  li.sub-open > .sub-toggle .icon { transform: rotate(180deg); }
+  .main-nav .sub, .main-nav li.has-sub:hover .sub, .main-nav li.has-sub:focus-within .sub { grid-column: 1 / -1; display: none; }
+  .main-nav li.has-sub.sub-open > .sub, .main-nav li.has-sub.sub-open:hover > .sub, .main-nav li.has-sub.sub-open:focus-within > .sub { display: block; }
+  .main-nav .sub a.on { color: var(--white); text-decoration: underline; text-underline-offset: 4px; }
+}
+
+/* Kaflaflipar: ein lína sem rennur til hliðar ef flipar komast ekki fyrir; skuggi og örvar sýna að meira er til hliðar */
+.section-tabs .wrap { position: relative; }
+.section-tabs ul { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; scroll-behavior: smooth; }
+.section-tabs ul::-webkit-scrollbar { display: none; }
+.section-tabs li { flex: none; }
+.section-tabs.more-left ul { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 56px); mask-image: linear-gradient(to right, transparent 0, #000 56px); }
+.section-tabs.more-right ul { -webkit-mask-image: linear-gradient(to left, transparent 0, #000 56px); mask-image: linear-gradient(to left, transparent 0, #000 56px); }
+.section-tabs.more-left.more-right ul { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 56px, #000 calc(100% - 56px), transparent 100%); }
+.tabs-arrow { position: absolute; top: 50%; transform: translateY(-50%); width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--white); color: var(--blue); display: none; place-items: center; cursor: pointer; box-shadow: var(--shadow-pop); z-index: 1; padding: 0; }
+.tabs-arrow .icon { width: 18px; height: 18px; }
+.tabs-arrow.prev { left: 4px; }
+.tabs-arrow.next { right: 4px; }
+.section-tabs.more-left .tabs-arrow.prev, .section-tabs.more-right .tabs-arrow.next { display: grid; }
+@media (hover: none) { .tabs-arrow { display: none !important; } }

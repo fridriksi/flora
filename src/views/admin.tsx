@@ -3,13 +3,15 @@ import type { Child, FC } from 'hono/jsx';
 import type { User } from '../lib';
 import type { Field } from '../content-types';
 import { contentTypes } from '../content-types';
+import { Icon, type IconName } from './icons';
+import { AREAS } from '../access';
 
 const ROLE_LABEL: Record<string, string> = { admin: 'Stjórnandi', editor: 'Ritstjóri', club: 'Takmarkaður aðgangur' };
 
-export const AdminLayout: FC<{ title: string; user: User | null; active?: string; flash?: string; error?: string; pending?: number; applications?: number; features?: Record<string, boolean>; master?: boolean; viewAs?: { current: string; label: string; clubs: { id: number; name: string }[] }; children?: Child }> = ({ title, user, active, flash, error, pending, applications, features = {}, master, viewAs, children }) => {
+export const AdminLayout: FC<{ title: string; user: User | null; active?: string; flash?: string; error?: string; pending?: number; applications?: number; yfirferd?: number | null; features?: Record<string, boolean>; master?: boolean; viewAs?: { current: string; label: string; clubs: { id: number; name: string }[]; master?: boolean }; children?: Child }> = ({ title, user, active, flash, error, pending, applications, yfirferd, features = {}, master, viewAs, children }) => {
   const staff = user && (user.role === 'admin' || user.role === 'editor');
-  const link = (href: string, label: string, key: string | string[], badge?: number) => (
-    <li><a href={href} class={([] as string[]).concat(key).includes(active ?? '') ? 'on' : ''}>{label}{badge ? <span class="badge">{badge}</span> : null}</a></li>
+  const link = (href: string, label: string, key: string | string[], badge?: number, icon: IconName = 'file') => (
+    <li><a href={href} title={label} class={([] as string[]).concat(key).includes(active ?? '') ? 'on' : ''}><Icon name={icon} /><span class="lbl">{label}</span>{badge ? <span class="badge">{badge}</span> : null}</a></li>
   );
   return (
     <html lang="is">
@@ -19,74 +21,111 @@ export const AdminLayout: FC<{ title: string; user: User | null; active?: string
         <meta name="robots" content="noindex" />
         <title>{title} – Vefumsjón Flóru</title>
         <link rel="icon" href="/img/favicon.png" type="image/png" />
-        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;700;800&family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" />
         <link rel="stylesheet" href={asset('/css/admin.css')} />
+        <link rel="stylesheet" href={asset('/css/stadlar.css')} />
       </head>
       <body>
         {user ? (
           <div class="admin">
             <aside class="side">
-              <a class="side-brand" href="/stjorn"><img src="/img/flora-takn.png" alt="" width="22" />Vefumsjón Flóru</a>
+              <a class="side-brand" href="/stjorn"><img src="/img/flora-takn.png" alt="" width="22" /><span class="lbl">Vefumsjón Flóru</span></a>
+              <button type="button" class="side-toggle" data-side-toggle aria-expanded="false" aria-label="Opna valmynd" title="Opna valmynd"><Icon name="chevronsRight" /></button>
               <nav>
-                {staff ? (
+                {user.areas ? (
+                  // Notandi með hlutverk sér aðeins svæði hlutverksins
+                  <ul>{AREAS.filter((a) => user.areas!.includes(a.key)).map((a) => link(a.href, a.label, a.key === 'auglysingar' ? ['auglysingar', 'styrktaradilar'] : a.key === 'plontur' ? ['plontur', 'oskalistar'] : a.key, undefined, a.icon))}
+                    {yfirferd != null && link('/stjorn/athugasemdir', 'Athugasemdir um vefinn', 'athugasemdir', undefined, 'bulb')}</ul>
+                ) : staff ? (
                   // Raðað eftir sömu fjórum hlutum og aðalvalmynd vefsins
                   <>
                     <ul>
-                      {link('/stjorn', 'Yfirlit', 'home', user.role === 'admin' ? pending : undefined)}
+                      {link('/stjorn', 'Yfirlit', 'home', user.role === 'admin' ? pending : undefined, 'grid')}
+                      {yfirferd != null && link('/stjorn/yfirferd', 'Yfirferð gagna', 'yfirferd', yfirferd, 'clipboard')}
                     </ul>
                     <h3 class="side-h">Plöntur</h3>
                     <ul>
-                      {link('/stjorn/plontur', 'Plöntuskrá', 'plontur')}
-                      {link('/stjorn/oskalistar', 'Vinsælast á óskalistum', 'oskalistar')}
+                      {link('/stjorn/plontur', 'Plöntuskrá', 'plontur', undefined, 'leaf')}
+                      {link('/stjorn/oskalistar', 'Vinsælast á óskalistum', 'oskalistar', undefined, 'heart')}
                     </ul>
                     <h3 class="side-h">Fréttir</h3>
                     <ul>
-                      {link('/stjorn/frettir', 'Fréttir', 'frettir')}
-                      {link('/stjorn/myndasofn', 'Myndasöfn', 'myndasofn')}
-                      {link('/stjorn/vidburdir', 'Viðburðir og námskeið', 'vidburdir')}
-                      {features.samskipti && link('/stjorn/samskipti', 'Samskipti', 'samskipti')}
-                      {features.umsoknir && link('/stjorn/umsoknir', 'Umsóknir', 'umsoknir', applications)}
+                      {link('/stjorn/frettir', 'Fréttir', 'frettir', undefined, 'news')}
+                      {link('/stjorn/myndasofn', 'Myndasöfn', 'myndasofn', undefined, 'image')}
+                      {link('/stjorn/vidburdir', 'Viðburðir og námskeið', 'vidburdir', undefined, 'calendar')}
+                      {(features.samskipti || master) && link('/stjorn/samskipti', features.samskipti ? 'Samskipti' : 'Samskipti (prufa)', 'samskipti', undefined, 'mail')}
+                      {features.umsoknir && link('/stjorn/umsoknir', 'Umsóknir', 'umsoknir', applications, 'clipboard')}
                     </ul>
                     <h3 class="side-h">Vefurinn</h3>
                     <ul>
-                      {link('/stjorn/sidur', 'Síður og valmynd', 'sidur')}
-                      {link('/stjorn/stillingar', 'Forsíða og stillingar', 'stillingar')}
-                      {link('/stjorn/auglysingar', 'Auglýsingar', ['auglysingar', 'styrktaradilar'])}
-                      {link('/stjorn/skrar', 'Myndir og skjöl', 'skrar')}
-                      {user.role === 'admin' && link('/stjorn/notendur', 'Notendur', 'notendur')}
-                      {master && link('/stjorn/master', 'Master', 'master')}
+                      {link('/stjorn/sidur', 'Síður og valmynd', 'sidur', undefined, 'layers')}
+                      {link('/stjorn/stillingar', 'Forsíða og stillingar', 'stillingar', undefined, 'sliders')}
+                      {link('/stjorn/auglysingar', 'Auglýsingar', ['auglysingar', 'styrktaradilar'], undefined, 'star')}
+                      {link('/stjorn/skrar', 'Myndir og skjöl', 'skrar', undefined, 'folder')}
+                      {link('/stjorn/umferd', 'Umferð', 'umferd', undefined, 'chart')}
+                      {user.role === 'admin' && link('/stjorn/notendur', 'Notendur', 'notendur', undefined, 'user')}
+                      {user.role === 'admin' && link('/stjorn/adgerdir', 'Aðgerðaskrá', 'adgerdir', undefined, 'clipboard')}
+                      {master && link('/stjorn/vaktun', 'Vöktun', 'vaktun', undefined, 'shield')}
+                      {master && link('/stjorn/master', 'Master', 'master', undefined, 'shield')}
                     </ul>
                   </>
                 ) : (
                   <ul>
-                    {link('/stjorn', 'Yfirlit', 'home')}
+                    {link('/stjorn', 'Yfirlit', 'home', undefined, 'grid')}
                     {contentTypes.filter((t) => t.clubSubmit || t.clubOwnRecord || t.clubManage).map((t) =>
-                      link(t.clubOwnRecord ? `/stjorn/${t.key}/${user.club_id ?? 0}` : `/stjorn/${t.key}`, t.label, t.key))}
-                    {features.samskipti && link('/stjorn/samskipti', 'Samskipti', 'samskipti')}
-                    {link('/stjorn/skrar', 'Myndir og skjöl', 'skrar')}
+                      link(t.clubOwnRecord ? `/stjorn/${t.key}/${user.club_id ?? 0}` : `/stjorn/${t.key}`, t.label, t.key, undefined, t.key === 'frettir' ? 'news' : t.key === 'vidburdir' ? 'calendar' : t.key === 'myndasofn' ? 'image' : 'file'))}
+                    {features.samskipti && link('/stjorn/samskipti', 'Samskipti', 'samskipti', undefined, 'mail')}
+                    {link('/stjorn/skrar', 'Myndir og skjöl', 'skrar', undefined, 'folder')}
                   </ul>
                 )}
               </nav>
-              <div class="side-user">
-                <span>{user.name || user.email}</span>
-                <small>{ROLE_LABEL[user.role]}</small>
+              <ul class="side-links side-help">
+                {link('/stjorn/hjalp', 'Hjálp og leiðbeiningar', 'hjalp', undefined, 'help')}
+              </ul>
+            </aside>
+            <div class="side-scrim" data-side-toggle hidden></div>
+            <div class="main-wrap">
+            <header class="topbar">
+              <button type="button" class="top-menu" data-side-toggle aria-label="Opna valmynd"><Icon name="menu" /></button>
+              {staff && !user.areas ? (
+                <form class="top-search" method="get" action="/stjorn/leit" role="search">
+                  <Icon name="search" />
+                  <label for="top-q" class="sr">Leita</label>
+                  <input id="top-q" name="q" type="search" placeholder="Leita" autocomplete="off" data-top-search />
+                  <kbd>Ctrl K</kbd>
+                </form>
+              ) : <span class="top-brand">Vefumsjón Flóru</span>}
+              <div class="top-right">
                 {viewAs && (
                   <form method="post" action="/stjorn/syn" class="view-as">
                     <label for="syn">Sýn</label>
                     <select id="syn" name="syn" data-autosubmit>
-                      <option value="" selected={!viewAs.current}>Stjórnandi (eigin aðgangur)</option>
+                      <option value="" selected={!viewAs.current}>{viewAs.master ? 'Master' : 'Stjórnandi'}</option>
+                      {viewAs.master && <option value="admin" selected={viewAs.current === 'admin'}>Stjórnandi</option>}
                       <option value="editor" selected={viewAs.current === 'editor'}>Ritstjóri</option>
                     </select>
                     <noscript><button class="btn small ghost">Skipta</button></noscript>
                   </form>
                 )}
-                <div><a href="/stjorn/adgangur">Lykilorð</a> · <a href="/" target="_blank">Skoða vef</a> · <form method="post" action="/stjorn/utskra" class="inline"><button class="linklike">Skrá út</button></form></div>
+                <a class="top-link" href="/" target="_blank"><Icon name="eye" /><span>Skoða vef</span></a>
+                <details class="user-menu">
+                  <summary aria-label="Notandi">
+                    <span class="side-avatar" aria-hidden="true">{(user.name || user.email).trim().charAt(0).toUpperCase()}</span>
+                    <span class="user-name"><strong>{user.name || user.email}</strong><small>{user.roleName ?? ROLE_LABEL[user.role]}</small></span>
+                    <Icon name="chevronDown" />
+                  </summary>
+                  <ul class="user-drop">
+                    <li><a href="/stjorn/adgangur"><Icon name="key" />Lykilorð</a></li>
+                    <li><a href="/stjorn/hjalp"><Icon name="help" />Hjálp og leiðbeiningar</a></li>
+                    <li><form method="post" action="/stjorn/utskra"><button><Icon name="logout" />Skrá út</button></form></li>
+                  </ul>
+                </details>
               </div>
-            </aside>
+            </header>
             <main class="main">
               {viewAs?.current && (
                 <div class="view-banner" role="status">
-                  <span>Þú skoðar vefumsjónina sem <strong>{viewAs.label}</strong>. Réttindi eru takmörkuð og allar aðgerðir eru skráðar á þig.</span>
+                  <span>Þú skoðar vefumsjónina sem <strong>{viewAs.label}</strong>. {viewAs.current === 'admin' ? 'Master-síðan og master-flipar eru faldir' : 'Réttindi eru takmörkuð'} og allar aðgerðir eru skráðar á þig.</span>
                   <form method="post" action="/stjorn/syn" class="inline"><input type="hidden" name="syn" value="" /><button class="btn small">Hætta</button></form>
                 </div>
               )}
@@ -94,12 +133,13 @@ export const AdminLayout: FC<{ title: string; user: User | null; active?: string
               {error && <div class="flash err" role="alert">{error}</div>}
               {children}
             </main>
+            </div>
           </div>
         ) : (
           <main class="login-main">{children}</main>
         )}
-        <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.5/tinymce.min.js" referrerpolicy="origin"></script>
-        <script src={asset('/js/admin.js')} data-tinymce-is={asset('/js/tinymce-is.js')}></script>
+        <script src="https://cdn.jsdelivr.net/npm/tinymce@6.8.5/tinymce.min.js" integrity="sha384-lo8/CN/iRaTSWve/rcVNU06/qOA1Qn47bB4ENNcUQ7tLVBqPca8yRbxhx5ic7UZM" crossorigin="anonymous" referrerpolicy="origin"></script>
+        <script src={asset('/js/admin.js')} data-tinymce-is={asset('/js/tinymce-is.js')} data-myticket={features?.myticket ? '1' : undefined}></script>
       </body>
     </html>
   );
@@ -112,6 +152,8 @@ function toInput(type: string, v: unknown): string {
   if (type === 'date') return s.slice(0, 10);
   return s;
 }
+
+import { type Person, BOARD_ROLES, COACH_ROLES } from '../people';
 
 type Opt = { id: number; label: string; group?: string; data?: Record<string, string> };
 export const FieldInput: FC<{ f: Field; value: unknown; options?: Opt[] }> = ({ f, value, options }) => {
@@ -151,6 +193,7 @@ export const FieldInput: FC<{ f: Field; value: unknown; options?: Opt[] }> = ({ 
     }
     case 'club':
     case 'event':
+    case 'result':
     case 'album':
       input = (
         <select id={id} name={f.name}>
@@ -166,6 +209,34 @@ export const FieldInput: FC<{ f: Field; value: unknown; options?: Opt[] }> = ({ 
         </select>
       );
       break;
+    case 'people': {
+      // Einn í hverri línu (staða/hlutverk, nafn, heimilisfang, sími, netfang); nýjar línur úr sniðmáti með JS
+      let rows: Person[] = [];
+      try { rows = JSON.parse(v || '[]'); } catch { rows = []; }
+      const row = (p: Partial<Person>) => (
+        <div class="person-row" data-person>
+          <label><span>Staða</span><input name="people_role" value={p.role ?? ''} list="person-roles" /></label>
+          <label><span>Nafn</span><input name="people_name" value={p.name ?? ''} /></label>
+          <label><span>Heimilisfang</span><input name="people_address" value={p.address ?? ''} /></label>
+          <label><span>Sími</span><input name="people_phone" type="tel" value={p.phone ?? ''} /></label>
+          <label><span>Netfang</span><input name="people_email" type="email" value={p.email ?? ''} /></label>
+          <label><span>Hópur</span><input name="people_group" value={p.group ?? ''} placeholder="t.d. Barna- og unglingaráð" list="person-groups" /></label>
+          <button type="button" class="btn small danger" data-person-remove>Fjarlægja</button>
+        </div>
+      );
+      input = (
+        <div class="people-field" id={id} data-people>
+          <datalist id="person-roles" data-roles-stjorn={BOARD_ROLES.join('|')} data-roles-thjalfarar={COACH_ROLES.join('|')}>
+            {BOARD_ROLES.map((r) => <option value={r} />)}
+          </datalist>
+          <datalist id="person-groups">{[...new Set(rows.map((p) => p.group ?? '').filter(Boolean))].map((g) => <option value={g} />)}</datalist>
+          <div data-person-list>{rows.map(row)}</div>
+          <template data-person-template>{row({})}</template>
+          <button type="button" class="btn small ghost" data-person-add>+ Bæta við</button>
+        </div>
+      );
+      break;
+    }
     case 'image':
     case 'file':
       input = (
@@ -181,7 +252,7 @@ export const FieldInput: FC<{ f: Field; value: unknown; options?: Opt[] }> = ({ 
       break;
     default: {
       const t = { text: 'text', date: 'date', datetime: 'datetime-local', number: 'number', url: 'url', email: 'email' }[f.type] ?? 'text';
-      input = <input id={id} name={f.name} type={t} value={v} required={f.required} />;
+      input = <input id={id} name={f.name} type={t} value={v} required={f.required} placeholder={f.placeholder} inputmode={f.numeric ? 'numeric' : undefined} />;
     }
   }
   return (

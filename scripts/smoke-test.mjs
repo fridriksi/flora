@@ -3,6 +3,7 @@
 // og að gagnagrunnurinn hafi verið fylltur með npm run setup (efni gamla vefsins).
 import { createRequire } from 'node:module';
 import { existsSync } from 'node:fs';
+import { createHmac } from 'node:crypto';
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
 
@@ -12,6 +13,11 @@ let failures = 0;
 const ok = (cond, msg) => { console.log(`${cond ? '✓' : '✗'} ${msg}`); if (!cond) failures++; };
 const get = async (path) => { const r = await fetch(BASE + path, { redirect: 'manual' }); return { status: r.status, location: r.headers.get('location') ?? '', text: await r.text() }; };
 
+async function gp_forged() {
+  const body = new URLSearchParams({ felag: 'Fölsun', opnad: `${Date.now() - 60000}.000000000000000000000000`, netfang: 'f@example.com' });
+  const r = await fetch(`${BASE}/umsokn`, { method: 'POST', body });
+  return await r.text();
+}
 async function login(page, email) {
   await page.goto(`${BASE}/stjorn/innskraning`);
   await page.fill('#email', email);
@@ -19,6 +25,7 @@ async function login(page, email) {
   const link = page.locator('.dev-box a');
   if (!(await link.count())) return false;
   await link.click();
+  await page.click('form[action="/stjorn/innskra"] button');
   await page.waitForURL(`${BASE}/stjorn`);
   return true;
 }
@@ -36,6 +43,13 @@ async function newPage() {
   await ctx.route(/cdn\.jsdelivr\.net\/npm\/tinymce@6\.8\.5\//, (r) => {
     const file = 'node_modules/tinymce/' + new URL(r.request().url()).pathname.split('/tinymce@6.8.5/')[1];
     return existsSync(file) ? r.fulfill({ path: file }) : r.fulfill({ status: 404 });
+  });
+  // Staðfestingargluggi vefumsjónar (dialog.confirm-dlg): samþykktur sjálfkrafa eins og gluggar vafrans
+  await ctx.addInitScript(() => {
+    new MutationObserver(() => {
+      const d = document.querySelector('dialog.confirm-dlg[open]');
+      if (d && !d.dataset.autoOk) { d.dataset.autoOk = '1'; setTimeout(() => { delete d.dataset.autoOk; d.querySelector('[data-cd-ok]')?.click(); }, 50); }
+    }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ['open'] });
   });
   return ctx.newPage();
 }
@@ -76,7 +90,8 @@ try {
   await guest.click('[data-wish-items] [data-wish="allgold"]');
   ok((await guest.locator('[data-wish-items] li').count()) === 1 && (await guest.textContent('[data-wish-count]')) === '1', 'Planta tekin af óskalistanum');
   const robots = await get('/robots.txt');
-  ok(robots.text.includes('Sitemap:') && robots.text.includes('Disallow: /stjorn'), 'robots.txt vísar á vefkort og lokar á vefumsjón');
+  // Prufulén: leitarvélum bannað að skrá vefinn en forskoðunarvélar (Facebook o.fl.) mega sækja síður
+  ok(robots.text.includes('User-agent: facebookexternalhit') && robots.text.includes('Disallow: /stjorn') && !/facebookexternalhit[\s\S]*?\nDisallow: \/\n[\s\S]*User-agent: \*/.test(robots.text), 'robots.txt hleypir forskoðunarvélum að og lokar á vefumsjón');
   const sitemap = await get('/sitemap.xml');
   ok(sitemap.text.includes('/planta/allgold') && sitemap.text.includes('/plontur/rosir'), 'Vefkort með síðum og plöntum');
   ok(home.text.includes('"@type":"GardenStore"'), 'Skipuleg gögn um Flóru á forsíðu');

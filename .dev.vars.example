@@ -8,3 +8,8 @@ MASTER_EMAILS=stjornandi@floragardyrkjustod.is
 # GOOGLE_CLIENT_ID=
 # GOOGLE_CLIENT_SECRET=
 # IMPORT_TOKEN=  (aðeins meðan efni er flutt inn)
+# Abler: gervi-þjónn úr npm test og gervilykill. Raunverulegur lykill fer aðeins í Cloudflare (wrangler secret put ABLER_API_KEY)
+ABLER_API_BASE=http://localhost:8799
+ABLER_API_KEY=prufulykill
+# Enskur vefur: gervi-þýðing („[en] …“) í þróun og prófunum, svo ekki þurfi Workers AI
+TRANSLATE_FAKE=1

@@ -3,6 +3,8 @@ import { FilterXSS } from 'xss';
 export type Env = {
   DB: D1Database;
   MEDIA: R2Bucket;
+  /** Cloudflare Images: minni útgáfur mynda (sjá /media/…?w=) */
+  IMAGES?: ImagesBinding;
   SITE_URL: string;
   ADMIN_EMAILS: string;
   STAFF_DOMAIN: string;
@@ -13,6 +15,7 @@ export type Env = {
   EMAIL_FROM?: string;
   IMPORT_TOKEN?: string;
   LOGIN_KEY?: string;
+  FORM_SECRET?: string;
   RESEND_API_KEY?: string;
   // Postmark: þjónslykill, leynilykill í slóð stöðutilkynninga og heiti strauma (kerfispóstur / fjöldapóstur)
   POSTMARK_SERVER_TOKEN?: string;
@@ -20,18 +23,30 @@ export type Env = {
   POSTMARK_STREAM?: string;
   POSTMARK_BROADCAST_STREAM?: string;
   UNSUBSCRIBE_SECRET?: string;
+  /** Lykill (whsec_…) sem Resend undirritar stöðutilkynningar með */
+  RESEND_WEBHOOK_SECRET?: string;
   // Leikjadagskrá (KSÍ, KKÍ, BLÍ): þjónustutenging við Worker-inn leikjadagskra, eða slóð í þróun
   LEIKIR?: Fetcher;
   // Netföng sem sjá master-síðuna (/stjorn/master) og stilla hvaða viðbætur eru virkar
   MASTER_EMAILS?: string;
   GAMES_URL?: string;
+  // Abler: lesaðgangur (leyndarmál) og slóð sem má yfirskrifa í þróun
+  ABLER_API_KEY?: string;
+  ABLER_API_BASE?: string;
+  // Enskur vefur: Workers AI þýðir textann; TRANSLATE_FAKE=1 í prófunum (gervi-þýðing án gervigreindar)
+  AI?: Ai;
+  TRANSLATE_FAKE?: string;
+  // MyTicket.is í þróun (t.d. http://localhost:8787); annars https://myticket.is
+  MYTICKET_URL?: string;
 };
 
 export type Role = 'admin' | 'editor' | 'club';
-export type User = { id: number; email: string; name: string; role: Role; club_id: number | null };
+/** areas: aðgangssvæði ef notandinn hefur hlutverk (takmarkaður ritstjóri); annars ekki til staðar */
+export type User = { id: number; email: string; name: string; role: Role; club_id: number | null; areas?: string[]; roleName?: string };
 
 // realUser: stjórnandi sem skoðar vefumsjónina sem annað hlutverk („Sýn“); user er þá takmarkaða hlutverkið
-export type AppEnv = { Bindings: Env; Variables: { user: User | null; realUser?: User | null } };
+// asAdmin: master skoðar vefumsjónina sem venjulegur stjórnandi (án master-síðu og master-flipa)
+export type AppEnv = { Bindings: Env; Variables: { user: User | null; realUser?: User | null; asAdmin?: boolean } };
 
 // ---------- Texti og slóðir ----------
 
@@ -111,17 +126,21 @@ export function plainText(html: string, max = 0): string {
 // ---------- Hreinsun á HTML úr ritli ----------
 
 const common = ['class', 'style'];
+const MT_ATTRS = ['event', 'game', 'deild', 'limit', 'label', 'layout', 'empty', 'image'];
 const sanitizer = new FilterXSS({
   whiteList: {
     p: common, br: [], strong: [], b: [], em: [], i: [], u: [], s: [], del: [], sub: [], sup: [], span: common, div: common,
-    h2: common, h3: common, h4: common, h5: [], blockquote: [], pre: [], code: [], hr: [],
+    // id á fyrirsögnum: tenglar á kafla (t.d. /felagid/styrkir#uthlutunarreglur)
+    h2: [...common, 'id'], h3: [...common, 'id'], h4: [...common, 'id'], h5: [], blockquote: [], pre: [], code: [], hr: [],
     ul: common, ol: ['start', 'type'], li: [],
-    a: ['href', 'title', 'target', 'rel'],
+    a: ['href', 'title', 'target', 'rel', 'class', 'data-myticket'],
     img: ['src', 'alt', 'title', 'width', 'height', 'style', 'loading'],
     figure: common, figcaption: [],
     table: ['class', 'style', 'border', 'cellpadding', 'cellspacing', 'width'], thead: [], tbody: [], tfoot: [], tr: ['style'],
     th: ['colspan', 'rowspan', 'style', 'scope'], td: ['colspan', 'rowspan', 'style'], caption: [], colgroup: [], col: ['span', 'style', 'width'],
     iframe: ['src', 'width', 'height', 'allowfullscreen', 'frameborder', 'allow', 'title'],
+    // MyTicket.is: vefhlutar sem embed.js teiknar (miðasala, vefverslun, styrktaraðild, árskort)
+    'myticket-events': MT_ATTRS, 'myticket-buy': MT_ATTRS, 'myticket-shop': MT_ATTRS, 'myticket-support': MT_ATTRS, 'myticket-passes': MT_ATTRS, 'myticket-account': MT_ATTRS,
   },
   stripIgnoreTag: true,
   stripIgnoreTagBody: ['script', 'style'],
@@ -138,8 +157,19 @@ const sanitizer = new FilterXSS({
     },
   },
 });
+/** Tenglar á vef Flóru sjálfan (floragardyrkjustod.is eða prufulénið á workers.dev) verða hlutfallslegir,
+ *  svo þeir haldi áfram að virka þegar lénið breytist. */
+/** Raunlén vefsins. Á öllum öðrum lénum (prufulén á workers.dev, localhost) er leitarvélum bannað að skrá vefinn. */
+export const isLiveHost = (host: string | undefined): boolean => /(^|\.)floragardyrkjustod\.is$/i.test((host ?? '').split(':')[0]);
+
+const OWN_HOST = /^https?:\/\/(?:www\.)?(?:floragardyrkjustod\.is|flora-vefur\.[\w-]+\.workers\.dev)(?=[/?#]|$)/i;
+export function ownPath(url: string): string {
+  const v = String(url ?? '').trim();
+  if (!OWN_HOST.test(v)) return v;
+  return v.replace(OWN_HOST, '') || '/';
+}
 export function sanitizeHtml(html: string): string {
-  return sanitizer.process(html || '');
+  return sanitizer.process(html || '').replace(/\b(href|src)="(https?:\/\/[^"]+)"/g, (m, attr: string, url: string) => `${attr}="${ownPath(url)}"`);
 }
 
 export function escapeHtml(s: string): string {
@@ -156,12 +186,34 @@ export async function one<T = Record<string, unknown>>(db: D1Database, sql: stri
   return (await db.prepare(sql).bind(...params).first<T>()) ?? null;
 }
 export async function run(db: D1Database, sql: string, ...params: unknown[]) {
-  return db.prepare(sql).bind(...params).run();
+  if (!/\bsettings\b/i.test(sql)) return db.prepare(sql).bind(...params).run();
+  settingsCache.delete(db);
+  try { return await db.prepare(sql).bind(...params).run(); } finally { settingsCache.delete(db); }
 }
 
+/* Stillingar eru lesnar í einni fyrirspurn í hverri beiðni (taflan er lítil) í stað einnar fyrirspurnar á hverja
+ * stillingu. Það á aðeins við um gagnagrunnstengingu beiðnar (requestDb), svo tímasett verk lesi alltaf nýjustu gildi. */
+const perRequest = new WeakSet<object>();
+const settingsCache = new WeakMap<object, Promise<Map<string, string>>>();
+/** Gagnagrunnstenging sem gildir aðeins fyrir eina beiðni (sjá stillingaminnið hér fyrir ofan) */
+export function requestDb(db: D1Database): D1Database {
+  const p = new Proxy(db, { get(t, k) { const v = Reflect.get(t, k); return typeof v === 'function' ? v.bind(t) : v; } });
+  perRequest.add(p);
+  return p;
+}
+export function allSettings(db: D1Database): Promise<Map<string, string>> {
+  const load = () => all<{ key: string; value: string }>(db, 'SELECT key, value FROM settings').then((r) => new Map(r.map((x) => [x.key, x.value])));
+  if (!perRequest.has(db)) return load();
+  let p = settingsCache.get(db);
+  if (!p) { p = load(); settingsCache.set(db, p); p.catch(() => settingsCache.delete(db)); }
+  return p;
+}
 export async function getSetting(db: D1Database, key: string, fallback = ''): Promise<string> {
-  const r = await one<{ value: string }>(db, 'SELECT value FROM settings WHERE key = ?', key);
-  return r?.value ?? fallback;
+  if (!perRequest.has(db)) {
+    const r = await one<{ value: string }>(db, 'SELECT value FROM settings WHERE key = ?', key);
+    return r?.value ?? fallback;
+  }
+  return (await allSettings(db)).get(key) ?? fallback;
 }
 export async function setSetting(db: D1Database, key: string, value: string) {
   await run(db, 'INSERT INTO settings (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value', key, value);
@@ -172,10 +224,12 @@ export async function logRevision(db: D1Database, entity: string, id: number, us
 }
 
 /** Finnur einkvæma slóð í töflu, t.d. "frett", "frett-2" */
-export async function uniqueSlug(db: D1Database, table: string, base: string, exceptId?: number): Promise<string> {
+export async function uniqueSlug(db: D1Database, table: string, base: string, exceptId?: number, scope?: { column: string; value: unknown }): Promise<string> {
   let slug = slugify(base);
   for (let i = 2; ; i++) {
-    const hit = await one(db, `SELECT id FROM ${table} WHERE slug = ? AND id != ?`, slug, exceptId ?? -1);
+    const hit = scope
+      ? await one(db, `SELECT id FROM ${table} WHERE slug = ? AND id != ? AND ${scope.column} = ?`, slug, exceptId ?? -1, scope.value)
+      : await one(db, `SELECT id FROM ${table} WHERE slug = ? AND id != ?`, slug, exceptId ?? -1);
     if (!hit) return slug;
     slug = `${slugify(base)}-${i}`;
   }
@@ -197,4 +251,78 @@ export const DEFAULT_HOURS = [
 /** 6345 → „6.345“ (íslensk þúsundaskil, óháð stillingum þjónsins) */
 export function fmtNum(n: number): string {
   return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+}
+
+/** Kennitala á forminu 000000-0000 þegar hún er tíu tölustafir; annars óbreytt (svo ekkert týnist) */
+export function fmtKennitala(v: string): string {
+  const d = v.replace(/\D/g, '');
+  return d.length === 10 ? `${d.slice(0, 6)}-${d.slice(6)}` : v.trim().slice(0, 20);
+}
+
+/** Bankareikningur á forminu 0000-00-000000 (banki, höfuðbók, reikningsnúmer). Styttri númer eru fyllt með núllum
+ *  í hverjum hluta þegar þau eru slegin inn með bandstrikum (t.d. 152-26-1234 → 0152-26-001234). */
+export function fmtBankAccount(v: string): string {
+  const parts = v.trim().split(/[\s.-]+/).filter(Boolean);
+  if (parts.length === 3 && parts.every((x) => /^\d+$/.test(x)) && parts[0].length <= 4 && parts[1].length <= 2 && parts[2].length <= 6)
+    return `${parts[0].padStart(4, '0')}-${parts[1].padStart(2, '0')}-${parts[2].padStart(6, '0')}`;
+  const d = v.replace(/\D/g, '');
+  return d.length === 12 ? `${d.slice(0, 4)}-${d.slice(4, 6)}-${d.slice(6)}` : v.trim().slice(0, 30);
+}
+
+/** Ruslpóstvörn á opinberum formum: róbótar senda formið strax, fólk tekur sér nokkrar sekúndur.
+ *  Tíminn er undirritaður af þjóninum svo ekki er hægt að senda gamlan tíma sjálfur. */
+export const FORM_MIN_MS = 3000;
+const FORM_MAX_MS = 24 * 3600_000;
+async function formSig(env: Env, t: string): Promise<string> {
+  const secret = env.FORM_SECRET || env.LOGIN_KEY || env.RESEND_API_KEY || 'throun-form';
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const sig = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('form:' + t)));
+  return [...sig.slice(0, 12)].map((b) => b.toString(16).padStart(2, '0')).join('');
+}
+export async function formStamp(env: Env, now = Date.now()): Promise<string> {
+  const t = String(now);
+  return `${t}.${await formSig(env, t)}`;
+}
+export async function sentTooFast(env: Env, form: FormData, now = Date.now()): Promise<boolean> {
+  const [t, sig] = String(form.get('opnad') ?? '').split('.');
+  if (!t || !sig || sig !== await formSig(env, t)) return true;
+  const age = now - Number(t);
+  return !(age >= FORM_MIN_MS && age <= FORM_MAX_MS);
+}
+
+/** IP-tala gests (Cloudflare), notuð til að takmarka fjölda beiðna */
+export const clientIp = (h: (n: string) => string | undefined) => h('cf-connecting-ip') || h('x-forwarded-for')?.split(',')[0].trim() || 'stadbundid';
+
+/** Skilar true ef lykillinn hefur þegar náð hámarki í glugganum; annars er beiðnin skráð og false skilað. */
+export async function rateLimited(db: D1Database, key: string, max: number, windowSec: number): Promise<boolean> {
+  const now = Math.floor(Date.now() / 1000);
+  // Ein skipun: talið og skráð í sama skrefi, svo samhliða beiðnir komist ekki yfir mörkin
+  const [ins] = await db.batch([
+    db.prepare('INSERT INTO rate_hits (key, at) SELECT ?, ? WHERE (SELECT count(*) FROM rate_hits WHERE key = ? AND at > ?) < ?').bind(key, now, key, now - windowSec, max),
+    db.prepare('DELETE FROM rate_hits WHERE at < ?').bind(now - 86400),
+  ]);
+  return !ins.meta.changes;
+}
+
+// ---------- Myndir í réttri stærð ----------
+// /media/<skrá>?w=640 skilar WebP-útgáfu í þeirri breidd (búin til einu sinni og geymd í R2 undir _v/).
+// Aðeins þessar breiddir eru leyfðar svo ekki sé hægt að búa til ótal útgáfur.
+export const IMG_WIDTHS = [320, 480, 640, 960, 1280, 1920] as const;
+const RESIZABLE = /^\/media\/(?!_v\/).+\.(jpe?g|png|webp|avif)$/i;
+
+/** Slóð á mynd í tiltekinni breidd; aðrar slóðir (merki, gif, utanaðkomandi) óbreyttar */
+export function sized(src: string | null | undefined, w: number): string {
+  if (!src) return '';
+  return RESIZABLE.test(src) ? `${src}?w=${w}` : src;
+}
+/** srcset fyrir <img>, t.d. srcset(n.image, [320, 640, 960]); tómt ef ekki er hægt að minnka myndina */
+export function srcset(src: string | null | undefined, widths: number[]): string | undefined {
+  if (!src || !RESIZABLE.test(src)) return undefined;
+  return widths.map((w) => `${src}?w=${w} ${w}w`).join(', ');
+}
+/** Lykill minni útgáfu í R2 */
+export const variantKey = (key: string, w: number) => `_v/w${w}/${key}.webp`;
+/** Eyðir minni útgáfum myndar (þegar frumskránni er eytt) */
+export async function deleteVariants(media: R2Bucket, key: string) {
+  await media.delete(IMG_WIDTHS.map((w) => variantKey(key, w))).catch(() => {});
 }

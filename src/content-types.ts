@@ -3,7 +3,7 @@
  * Nýrri efnistegund er bætt við með því að bæta við færslu hér (og töflu í migrations/).
  */
 
-export type FieldType = 'time' | 'text' | 'textarea' | 'richtext' | 'date' | 'datetime' | 'select' | 'multiselect' | 'image' | 'file' | 'number' | 'url' | 'email' | 'club' | 'event' | 'album';
+export type FieldType = 'time' | 'text' | 'textarea' | 'richtext' | 'date' | 'datetime' | 'select' | 'multiselect' | 'image' | 'file' | 'number' | 'url' | 'email' | 'club' | 'event' | 'result' | 'album' | 'people';
 
 export type Field = {
   name: string;
@@ -14,7 +14,13 @@ export type Field = {
   options?: Record<string, string>;
   /** Reitir sem aðeins aðalstjórn og ritstjórar sjá (ekki deildaraðgangur) */
   staffOnly?: boolean;
+  /** Aðeins valið þegar færsla er stofnuð; ekki hægt að breyta síðar (t.d. grein deildar) */
+  createOnly?: boolean;
   wide?: boolean;
+  /** Dæmi um snið í tómum reit, t.d. 000000-0000 */
+  placeholder?: string;
+  /** Tölustafalyklaborð í síma (kennitala, reikningsnúmer) */
+  numeric?: boolean;
 };
 
 export type ContentType = {
@@ -28,6 +34,8 @@ export type ContentType = {
   fields: Field[];
   /** Hefur slug-dálk sem er búinn til úr titli */
   slug?: boolean;
+  /** Slóðarheiti þarf aðeins að vera einstakt innan þessa dálks (t.d. club_id: hver deild á sína Stjórn-síðu) */
+  slugScope?: string;
   /** Hefur status-dálk (drög/birt) */
   status?: boolean;
   /** Deildaraðgangur má senda inn efni sem bíður samþykktar */
@@ -37,7 +45,7 @@ export type ContentType = {
   /** Deildaraðgangur má skrá, breyta og eyða færslum eigin deildar án samþykktar (t.d. æfingar) */
   clubManage?: boolean;
   publicUrl?: (row: Record<string, unknown>) => string;
-  listColumns: { field: string; label: string; format?: 'date' | 'datetime' | 'status' | 'option' | 'club' }[];
+  listColumns: { field: string; label: string; format?: 'date' | 'datetime' | 'status' | 'option' | 'club' | 'source' }[];
   searchFields: string[];
   /** Síur í lista í vefumsjón: fellilisti fyrir hvern reit (valkostir úr reitnum eða gildum í töflunni) */
   filters?: { field: string; label: string }[];
@@ -109,13 +117,16 @@ export const contentTypes: ContentType[] = [
       { name: 'title', label: 'Fyrirsögn', type: 'text', required: true, wide: true },
       { name: 'kind', label: 'Tegund', type: 'select', options: { frett: 'Frétt', grein: 'Tilboð' }, staffOnly: true, help: 'Tilboð eru merkt sérstaklega á vefnum.' },
       { name: 'published_at', label: 'Birtingartími', type: 'datetime', help: 'Ef tíminn er í framtíðinni birtist fréttin þá.', staffOnly: true },
+      { name: 'expires_at', label: 'Birtist til', type: 'datetime', help: 'Valfrjálst. Eftir þennan tíma hverfur fréttin af forsíðu og fréttalistum, t.d. tilboð eða frétt um viðburð. Tómt = alltaf. Beinn tengill á fréttina vísar þá á forsíðuna.' },
       { name: 'image', label: 'Forsíðumynd', type: 'image' },
       { name: 'excerpt', label: 'Inngangur', type: 'textarea', help: 'Stutt samantekt sem birtist í fréttalistum. Ef tómt er byrjun textans notuð.', wide: true },
       { name: 'body', label: 'Texti', type: 'richtext', wide: true },
       { name: 'author', label: 'Höfundur', type: 'text' },
+      { name: 'meta_description', label: 'Lýsing fyrir leitarvélar og deilingu', type: 'textarea', help: 'Valfrjálst, best um 150–160 stafir. Birtist í leitarniðurstöðum Google og þegar fréttinni er deilt á Facebook. Ef tómt er inngangurinn notaður.', wide: true, staffOnly: true },
+      { name: 'event_id', label: 'Tengdur viðburður eða námskeið', type: 'event', help: 'Birtist neðst í fréttinni og fréttin birtist á síðu viðburðarins.' },
       { name: 'album_id', label: 'Tengt myndaalbúm', type: 'album' },
     ],
-    listColumns: [{ field: 'title', label: 'Fyrirsögn' }, { field: 'published_at', label: 'Birt', format: 'datetime' }, { field: 'status', label: 'Staða', format: 'status' }],
+    listColumns: [{ field: 'title', label: 'Fyrirsögn' }, { field: 'published_at', label: 'Birt', format: 'datetime' }, { field: 'expires_at', label: 'Birtist til', format: 'datetime' }, { field: 'status', label: 'Staða', format: 'status' }],
     searchFields: ['title', 'body'],
   },
   {
@@ -133,6 +144,7 @@ export const contentTypes: ContentType[] = [
       { name: 'image', label: 'Mynd', type: 'image' },
       { name: 'attachment', label: 'Skjal (PDF)', type: 'file' },
       { name: 'description', label: 'Lýsing', type: 'richtext', wide: true },
+      { name: 'meta_description', label: 'Lýsing fyrir leitarvélar og deilingu', type: 'textarea', help: 'Valfrjálst, best um 150–160 stafir. Birtist í leitarniðurstöðum Google og þegar viðburðinum er deilt á Facebook. Ef tómt er byrjun lýsingarinnar notuð.', wide: true, staffOnly: true },
     ],
     listColumns: [{ field: 'title', label: 'Heiti' }, { field: 'kind', label: 'Tegund', format: 'option' }, { field: 'starts_at', label: 'Hefst', format: 'datetime' }, { field: 'status', label: 'Staða', format: 'status' }],
     searchFields: ['title', 'location'],

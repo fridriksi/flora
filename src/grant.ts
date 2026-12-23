@@ -1,6 +1,6 @@
 // Umsókn um styrk: reitir formsins, staðfesting og vistun
 import type { Env } from './lib';
-import { slugify, getSetting } from './lib';
+import { slugify, getSetting, sentTooFast, rateLimited } from './lib';
 import { notifyAdmins } from './mail';
 
 export type GrantFieldType = 'text' | 'email' | 'tel' | 'textarea' | 'number' | 'date' | 'select' | 'checkbox' | 'file';
@@ -51,7 +51,7 @@ const FILE_TYPES = /^(application\/pdf|application\/msword|application\/vnd\.ope
 const MAX_FILE = 10 * 1024 * 1024;
 
 /** Skilar villuboðum eða null ef umsóknin var vistuð */
-export async function saveGrant(env: Env, form: FormData): Promise<{ error?: string; values: Record<string, string> }> {
+export async function saveGrant(env: Env, form: FormData, ip = ''): Promise<{ error?: string; values: Record<string, string> }> {
   const fields = await grantForm(env.DB);
   const inputs = fields.filter((f) => f.type !== 'file');
   const values: Record<string, string> = {};
@@ -61,7 +61,7 @@ export async function saveGrant(env: Env, form: FormData): Promise<{ error?: str
   }
   // Ruslpóstvörn: falinn reitur sem fólk fyllir ekki út, og einfalt reikningsdæmi
   if (String(form.get('vefsida') ?? '')) return { error: 'Umsóknin var ekki send.', values };
-  if (String(form.get('daemi') ?? '').trim() !== '5') return { error: 'Svarið við reikningsdæminu er ekki rétt.', values };
+  if (await sentTooFast(env, form)) return { error: 'Umsóknin var send of fljótt eftir að síðan opnaðist, eða síðan er orðin of gömul. Endurhlaðið síðuna, bíddu augnablik og sendu aftur.', values };
   const missing = inputs.filter((f) => f.required && !values[f.name]).map((f) => f.label);
   if (missing.length) return { error: `Vinsamlegast fylltu út: ${missing.join(', ')}.`, values };
   if ('kennitala' in values && values.kennitala) {
@@ -83,6 +83,7 @@ export async function saveGrant(env: Env, form: FormData): Promise<{ error?: str
     if (!FILE_TYPES.test(f.type)) return { error: `${def.label}: sendu PDF-, Word- eða Excel-skjal.`, values };
     files.push({ file: f, label: def.label });
   }
+  if (ip && await rateLimited(env.DB, `umsokn:${ip}`, 5, 3600)) return { error: 'Of margar umsóknir hafa borist frá þessari tengingu. Reyndu aftur síðar.', values };
   const title = [values.felag, values.verkefni].filter(Boolean).join(' – ') || 'Umsókn um styrk';
   const res = await env.DB.prepare('INSERT INTO applications (kind, title, data) VALUES (?, ?, ?) RETURNING id')
     .bind('styrkur', title, JSON.stringify(values)).first<{ id: number }>();

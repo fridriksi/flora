@@ -7,6 +7,13 @@
       const open = nav.classList.toggle('open');
       toggle.setAttribute('aria-expanded', String(open));
     });
+    nav.querySelectorAll('.sub-toggle').forEach((b) => b.addEventListener('click', () => {
+      const open = b.closest('li').classList.toggle('sub-open');
+      b.setAttribute('aria-expanded', String(open));
+    }));
+    // Undirvalmynd þess hluta sem þú ert í er opin
+    nav.querySelector('li.has-sub > a.on')?.parentElement.querySelector('.sub-toggle')?.click();
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && nav.classList.contains('open')) { nav.classList.remove('open'); toggle.setAttribute('aria-expanded', 'false'); toggle.focus(); } });
   }
 
   document.querySelectorAll('[data-filter]').forEach((input) => {
@@ -129,35 +136,57 @@
     else if (location.hash === '#' + d.id) history.replaceState(null, '', location.pathname + location.search);
   }));
 
+  // Myndaskoðari: myndir í albúmum, aðalmyndir frétta/viðburða og allar myndir í texta opnast í glugga
+  // með örvum á milli mynda síðunnar. Mynd í tengli á aðra síðu eða skjal (t.d. PDF) heldur tenglinum.
+  const isImg = (u) => /\.(jpe?g|png|gif|webp|avif)(\?|$)/i.test(u || '');
+  const items = [];
   const gallery = document.querySelector('[data-gallery]');
-  if (gallery) {
-    const links = [...gallery.querySelectorAll('a')];
+  if (gallery) gallery.querySelectorAll('a').forEach((a) => items.push({ el: a, src: a.href, caption: a.dataset.caption || '' }));
+  document.querySelectorAll('.lead-img img, .prose img').forEach((img) => {
+    if (img.closest('[data-gallery]') || img.naturalWidth && img.naturalWidth < 80) return;
+    const link = img.closest('a');
+    if (link && !isImg(link.getAttribute('href'))) return;
+    const target = link || img;
+    target.classList.add('zoomable');
+    if (!link) { img.tabIndex = 0; img.setAttribute('role', 'button'); img.setAttribute('aria-label', 'Stækka mynd' + (img.alt ? ': ' + img.alt : '')); }
+    items.push({ el: target, src: link ? link.href : (img.currentSrc || img.src), caption: img.alt || img.title || '' });
+  });
+  if (items.length) {
     let idx = 0;
     let box = null;
     const show = (i) => {
-      idx = (i + links.length) % links.length;
-      box.querySelector('img').src = links[idx].href;
-      box.querySelector('img').alt = links[idx].dataset.caption || '';
-      box.querySelector('p').textContent = links[idx].dataset.caption || '';
+      idx = (i + items.length) % items.length;
+      box.querySelector('img').src = items[idx].src;
+      box.querySelector('img').alt = items[idx].caption;
+      box.querySelector('p').textContent = items[idx].caption;
+      box.querySelector('.lb-count').textContent = items.length > 1 ? `${idx + 1} / ${items.length}` : '';
     };
-    const close = () => { box?.remove(); box = null; links[idx]?.focus(); };
-    gallery.addEventListener('click', (e) => {
-      const a = e.target.closest('a');
-      if (!a) return;
-      e.preventDefault();
+    const close = () => { box?.remove(); box = null; document.body.classList.remove('lb-open'); items[idx]?.el.focus(); };
+    const open = (i) => {
       box = document.createElement('div');
       box.className = 'lightbox';
       box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
       box.setAttribute('aria-label', 'Myndaskoðari');
       const svg = (d) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
-      box.innerHTML = `<img alt=""><p></p><button class="lb-close" aria-label="Loka">${svg('M6 6l12 12M18 6L6 18')}</button><button class="lb-prev" aria-label="Fyrri mynd">${svg('M15 6l-6 6 6 6')}</button><button class="lb-next" aria-label="Næsta mynd">${svg('M9 6l6 6-6 6')}</button>`;
+      box.innerHTML = `<img alt=""><p></p><span class="lb-count"></span><button class="lb-close" aria-label="Loka">${svg('M6 6l12 12M18 6L6 18')}</button>` +
+        (items.length > 1 ? `<button class="lb-prev" aria-label="Fyrri mynd">${svg('M15 6l-6 6 6 6')}</button><button class="lb-next" aria-label="Næsta mynd">${svg('M9 6l6 6-6 6')}</button>` : '');
       box.querySelector('.lb-close').onclick = close;
-      box.querySelector('.lb-prev').onclick = () => show(idx - 1);
-      box.querySelector('.lb-next').onclick = () => show(idx + 1);
+      box.querySelector('.lb-prev')?.addEventListener('click', () => show(idx - 1));
+      box.querySelector('.lb-next')?.addEventListener('click', () => show(idx + 1));
       box.addEventListener('click', (ev) => { if (ev.target === box) close(); });
+      // Strokið til hliðar á snertiskjá
+      let x0 = null;
+      box.addEventListener('touchstart', (ev) => { x0 = ev.touches[0].clientX; }, { passive: true });
+      box.addEventListener('touchend', (ev) => { if (x0 === null) return; const dx = ev.changedTouches[0].clientX - x0; if (Math.abs(dx) > 50) show(idx + (dx < 0 ? 1 : -1)); x0 = null; });
       document.body.appendChild(box);
-      show(links.indexOf(a));
+      document.body.classList.add('lb-open');
+      show(i);
       box.querySelector('.lb-close').focus();
+    };
+    items.forEach((it, i) => {
+      it.el.addEventListener('click', (e) => { e.preventDefault(); open(i); });
+      if (it.el.tagName === 'IMG') it.el.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(i); } });
     });
     document.addEventListener('keydown', (e) => {
       if (!box) return;
@@ -166,6 +195,176 @@
       if (e.key === 'ArrowRight') show(idx + 1);
     });
   }
+
+  // Flipar undir síðuhaus (t.d. Félagið): ein lína sem rennur til hliðar, örvar og skuggi ef meira er til hliðar
+  document.querySelectorAll('.section-tabs').forEach((nav) => {
+    const ul = nav.querySelector('ul');
+    const wrap = nav.querySelector('.wrap');
+    const svg = (d) => `<svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
+    const mk = (cls, label, d, dir) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'tabs-arrow ' + cls; b.setAttribute('aria-label', label); b.tabIndex = -1; b.innerHTML = svg(d);
+      b.addEventListener('click', () => ul.scrollBy({ left: dir * ul.clientWidth * 0.7 }));
+      wrap.appendChild(b);
+    };
+    mk('prev', 'Fyrri flipar', 'M15 6l-6 6 6 6', -1);
+    mk('next', 'Fleiri flipar', 'M9 6l6 6-6 6', 1);
+    const update = () => {
+      nav.classList.toggle('more-left', ul.scrollLeft > 4);
+      nav.classList.toggle('more-right', ul.scrollLeft + ul.clientWidth < ul.scrollWidth - 4);
+    };
+    const on = ul.querySelector('a.on');
+    if (on) ul.scrollLeft = Math.max(0, on.parentElement.offsetLeft - ul.clientWidth / 2 + on.offsetWidth / 2);
+    ul.addEventListener('scroll', update, { passive: true });
+    window.addEventListener('resize', update);
+    update();
+  });
+})();
+
+// Deilihnappar á fréttum, viðburðum, úrslitum og albúmum
+document.querySelectorAll('.share-bar').forEach((bar) => {
+  const url = bar.dataset.shareUrl, title = bar.dataset.shareTitle;
+  bar.querySelector('[data-share-fb]')?.addEventListener('click', (e) => {
+    const w = window.open(e.currentTarget.href, 'fbshare', 'width=640,height=560,noopener=no');
+    if (w) e.preventDefault();
+  });
+  const copy = bar.querySelector('[data-share-copy]');
+  copy?.addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(url); } catch { window.prompt('Afritaðu hlekkinn:', url); return; }
+    const label = copy.querySelector('span'); const old = label.textContent;
+    label.textContent = 'Hlekkur afritaður'; setTimeout(() => { label.textContent = old; }, 2000);
+  });
+  const nat = bar.querySelector('[data-share-native]');
+  if (nat && navigator.share && matchMedia('(pointer: coarse)').matches) {
+    nat.hidden = false;
+    nat.addEventListener('click', () => navigator.share({ title, url }).catch(() => {}));
+  }
+});
+
+// Stjórnendaborði: birtist efst á vefnum þegar notandi er innskráður í vefumsjón (sbr. hamar_stika-vísbendinguna).
+// Síðurnar sjálfar eru eins fyrir alla (og má geyma í skyndiminni); borðinn er sóttur sér og heimildin athuguð á þjóninum.
+(() => {
+  if (!/(?:^|;\s*)hamar_stika=1/.test(document.cookie) || window.top !== window) return;
+  fetch('/stjorn/stika?slod=' + encodeURIComponent(location.pathname), { credentials: 'same-origin', cache: 'no-store' })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((d) => {
+      if (!d?.ok) return;
+      const el = (tag, attrs = {}, ...kids) => {
+        const n = document.createElement(tag);
+        for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+        n.append(...kids);
+        return n;
+      };
+      const svg = (path) => {
+        const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+        s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+        s.innerHTML = path;
+        return s;
+      };
+      const ICON = {
+        home: '<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
+        plus: '<path d="M12 5v14M5 12h14"/>',
+        edit: '<path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M14 6l4 4"/>',
+      };
+      const bar = el('div', { class: 'admin-bar', role: 'navigation', 'aria-label': 'Stjórnendaborði' });
+      const left = el('div', { class: 'admin-bar-l' });
+      left.append(el('a', { href: '/stjorn' }, svg(ICON.home), el('span', {}, 'Vefumsjón')));
+      if (d.add?.length) {
+        const menu = el('details', { class: 'admin-bar-new' },
+          el('summary', {}, svg(ICON.plus), el('span', {}, 'Nýtt')),
+          el('div', { class: 'admin-bar-menu' }, ...d.add.map((a) => el('a', { href: a.href }, a.label))));
+        document.addEventListener('click', (e) => { if (!menu.contains(e.target)) menu.open = false; });
+        left.append(menu);
+      }
+      if (d.edit) left.append(el('a', { href: d.edit.href, class: 'admin-bar-edit' }, svg(ICON.edit), el('span', {}, d.edit.label)));
+      const right = el('div', { class: 'admin-bar-r' });
+      right.append(el('span', { class: 'admin-bar-user' }, 'Halló, ' + d.name));
+      const out = el('form', { method: 'post', action: '/stjorn/utskra' }, el('button', { type: 'submit' }, 'Útskrá'));
+      right.append(out);
+      bar.append(left, right);
+      document.body.prepend(bar);
+      document.documentElement.classList.add('has-admin-bar');
+    })
+    .catch(() => {});
+})();
+
+// Fundargerðir og skjöl: texti skjals opnast í glugga á síðunni í stað þess að sækja Word-skjalið.
+// PDF opnast í sama glugga á breiðum skjá; í síma er PDF-tengillinn opnaður venjulega.
+(() => {
+  const dlg = document.querySelector('[data-doc-dialog]');
+  if (!dlg || typeof dlg.showModal !== 'function') return;
+  const body = dlg.querySelector('[data-doc-dialog-body]');
+  const title = dlg.querySelector('[data-doc-dialog-title]');
+  const pageLink = dlg.querySelector('[data-doc-dialog-page]');
+  let opener = null;
+  const open = (a, html, href) => {
+    opener = a;
+    title.textContent = a.dataset.docTitle || a.textContent.trim();
+    pageLink.href = href;
+    body.innerHTML = html;
+    dlg.showModal();
+    body.scrollTop = 0;
+    body.focus();
+  };
+  document.addEventListener('click', async (ev) => {
+    const a = ev.target.closest('a[data-doc-open], a[data-doc-pdf]');
+    if (!a || ev.ctrlKey || ev.metaKey || ev.shiftKey) return;
+    if (a.dataset.docPdf) {
+      if (window.matchMedia('(max-width: 720px)').matches) return;
+      ev.preventDefault();
+      const f = document.createElement('iframe');
+      f.className = 'doc-pdf'; f.src = a.dataset.docPdf; f.title = a.dataset.docTitle || '';
+      open(a, '', a.dataset.docPdf);
+      body.appendChild(f);
+      return;
+    }
+    ev.preventDefault();
+    open(a, '<p class="muted">Sæki skjalið …</p>', a.getAttribute('href'));
+    try {
+      const r = await fetch(a.dataset.docOpen, { headers: { Accept: 'text/html' } });
+      if (!r.ok) throw new Error(String(r.status));
+      body.innerHTML = await r.text();
+    } catch {
+      body.innerHTML = '<p>Ekki tókst að sækja skjalið. <a href="' + a.getAttribute('href') + '">Opna það sem síðu</a>.</p>';
+    }
+  });
+  dlg.querySelector('[data-doc-dialog-close]').addEventListener('click', () => dlg.close());
+  // Smellt utan við gluggann lokar honum
+  dlg.addEventListener('click', (ev) => { if (ev.target === dlg) dlg.close(); });
+  dlg.addEventListener('close', () => { body.innerHTML = ''; if (opener) opener.focus(); });
+})();
+
+// Handbók: leitin felur kafla sem passa ekki og samsvarandi línur í efnisyfirliti
+(() => {
+  const root = document.querySelector('[data-handbook]');
+  if (!root) return;
+  const form = root.querySelector('form');
+  const input = root.querySelector('input[type="search"]');
+  const status = root.querySelector('[data-hb-status]');
+  const sections = [...root.querySelectorAll('.hb-section')];
+  const fold = (t) => t.toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '');
+  const texts = sections.map((s) => fold(s.textContent));
+  const tocItems = new Map(sections.map((s) => [s.id, root.querySelector(`.hb-toc a[href="#${CSS.escape(s.id)}"]`)?.parentElement]));
+  // Hnappurinn „Efnisyfirlit“ birtist þegar efnisyfirlitið er komið úr sýn
+  const toc = root.querySelector('.hb-toc');
+  const totop = root.querySelector('[data-hb-totop]');
+  if (toc && totop && 'IntersectionObserver' in window) {
+    new IntersectionObserver(([e]) => { totop.hidden = e.isIntersecting || e.boundingClientRect.top > 0; }).observe(toc);
+  }
+  form.addEventListener('submit', (ev) => { ev.preventDefault(); sections.find((s) => !s.hidden)?.scrollIntoView(); });
+  input.addEventListener('input', () => {
+    const words = fold(input.value).split(/\s+/).filter(Boolean);
+    let shown = 0;
+    sections.forEach((s, i) => {
+      const hit = words.every((w) => texts[i].includes(w));
+      s.hidden = !hit;
+      const li = tocItems.get(s.id);
+      if (li) li.hidden = !hit;
+      if (hit) shown++;
+    });
+    status.hidden = !words.length;
+    status.textContent = !words.length ? '' : shown ? `${shown} ${shown === 1 ? 'kafli passar' : 'kaflar passa'} við leitina.` : 'Enginn kafli passar við leitina.';
+  });
 })();
 
 // Óskalisti: gestir merkja við plöntur með hjarta. Listinn er geymdur í vafranum (localStorage);

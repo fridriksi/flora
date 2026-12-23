@@ -1,17 +1,36 @@
-// Opinberar slóðir samskiptakerfisins: stöðutilkynningar frá Postmark og afskráning af póstlista
+// Opinberar slóðir samskiptakerfisins: stöðutilkynningar frá Resend eða Postmark og afskráning af póstlista
 import { Hono } from 'hono';
 import type { AppEnv } from '../lib';
-import { handleWebhook, readUnsubscribeToken, unsubscribe } from '../campaigns';
+import { logMailEvent } from '../mail';
+import { fromResendEvent, handleWebhook, readUnsubscribeToken, unsubscribe, verifyResend } from '../campaigns';
 
 const app = new Hono<AppEnv>();
 
 // Postmark sendir stöðu hvers pósts hingað. Slóðin inniheldur leynilykil (POSTMARK_WEBHOOK_KEY).
 app.post('/postmark/webhook/:key', async (c) => {
   const key = c.env.POSTMARK_WEBHOOK_KEY;
-  if (!key || c.req.param('key') !== key) return c.text('Óheimilt', 403);
+  const given = c.req.param('key');
+  let diff = !key || given.length !== key.length ? 1 : 0;
+  for (let i = 0; i < given.length && key; i++) diff |= given.charCodeAt(i) ^ key.charCodeAt(i % key.length);
+  if (diff) return c.text('Óheimilt', 403);
   const body = await c.req.json().catch(() => null);
   if (!body || typeof body !== 'object') return c.text('Ógilt', 400);
   await handleWebhook(c.env, body as Record<string, unknown>);
+  await logMailEvent(c.env.DB, body as Record<string, unknown>);
+  return c.text('ok');
+});
+
+// Resend sendir stöðu hvers pósts hingað, undirritað með RESEND_WEBHOOK_SECRET (Svix)
+app.post('/resend/webhook', async (c) => {
+  const secret = c.env.RESEND_WEBHOOK_SECRET;
+  if (!secret) return c.text('Ekki stillt', 403);
+  const body = await c.req.text();
+  const ok = await verifyResend(secret, c.req.header('svix-id') ?? '', c.req.header('svix-timestamp') ?? '', body, c.req.header('svix-signature') ?? '').catch(() => false);
+  if (!ok) return c.text('Óheimilt', 403);
+  let event: unknown;
+  try { event = JSON.parse(body); } catch { return c.text('Ógilt', 400); }
+  const e = fromResendEvent(event as { type?: string; data?: Record<string, unknown> });
+  if (e) { await handleWebhook(c.env, e); await logMailEvent(c.env.DB, e); }
   return c.text('ok');
 });
 

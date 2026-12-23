@@ -11,11 +11,13 @@
   ],
   // Myndir og skjöl (líka allar myndir af gamla Wix-vefnum undir wix/)
   "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "flora-media" }],
+  // Minni útgáfur mynda (srcset) búnar til eftir þörfum og geymdar í R2
+  "images": { "binding": "IMAGES" },
   "vars": {
     "SITE_URL": "https://flora-vefur.fridriksi.workers.dev",
     // Lén sem fá ritstjóraaðgang sjálfkrafa
     "STAFF_DOMAIN": "floragardyrkjustod.is",
-    // Sendandi kerfispósts. Til bráðabirgða frá midasala.com (staðfest í Resend) þar til floragardyrkjustod.is er tengt
+    // Sendandi kerfispósts. Til bráðabirgða frá hotsprings.is (staðfest í Resend) þar til floragardyrkjustod.is er tengt
     "EMAIL_FROM": "flora@hotsprings.is",
     "POSTMARK_STREAM": "outbound",
     "POSTMARK_BROADCAST_STREAM": "broadcast",
@@ -23,5 +25,7 @@
     "DEV_LOGIN_LINKS": "false"
     // Leyndarmál (wrangler secret put): ADMIN_EMAILS, MASTER_EMAILS, LOGIN_KEY, GOOGLE_CLIENT_ID, GOOGLE_CLIENT_SECRET, RESEND_API_KEY
   },
-  "observability": { "enabled": true }
+  "observability": { "enabled": true },
+  // Á mínútu fresti: tímasettar útsendingar (Samskipti), vöktun og hreinsun póstskrár
+  "triggers": { "crons": ["* * * * *"] }
 }
